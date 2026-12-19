@@ -46,8 +46,13 @@ button,select,input{font:inherit;color:inherit}
 <div class="yt" id="ytBox">
   <input id="ytUrl" type="url" inputmode="url" autocomplete="off" placeholder="Tempel tautan YouTube" aria-label="Tautan video YouTube">
   <button class="btn primary" id="ytGo" type="button">Analisis video</button>
+  <div class="ytmode" role="radiogroup" aria-label="Cara analisis">
+    <label><input type="radio" name="ytMode" value="live" checked><span><b>Live:</b> video di halaman ini terdengar dan bisa langsung Anda putar sambil bermain. Analisisnya senyap di jendela kecil terpisah.</span></label>
+    <label><input type="radio" name="ytMode" value="senyap"><span><b>Senyap:</b> tunggu sampai selesai tanpa suara. Hasilnya langsung diputar ulang.</span></label>
+  </div>
   <button class="btn" id="ytShare" type="button" hidden>Bagikan tab "Main Piano Analisis" dan mulai</button>
   <span id="ytMsg" class="ytmsg" role="status"></span>
+  <div id="ytMainBox" hidden><div id="ytMainP"></div></div>
 </div>
 <div class="load">
   <input type="file" id="file" accept=".mid,.midi,audio/midi,audio/x-midi">
@@ -93,6 +98,10 @@ button,select,input{font:inherit;color:inherit}
 .pianoOpts{display:inline-flex;gap:10px;align-items:center}
 .adv{margin:4px 0 8px;font-size:.88rem}.adv summary{cursor:pointer;color:var(--mute)}
 .adv .advr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+#ytMainBox{flex:1 0 100%;max-width:440px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
+#ytMainBox iframe{width:100%;height:100%;border:0;display:block}
+.ytmode{flex:1 0 100%;display:flex;flex-direction:column;gap:4px;font-size:.88rem}
+.ytmode label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(92vw,560px);background:var(--bad);color:#fff;padding:10px 16px;border-radius:12px;font-size:.9rem;z-index:50;box-shadow:0 6px 24px #0005}
 .chk{display:inline-flex;gap:6px;align-items:center;font-size:.9rem;cursor:pointer}
 .chk.r input{accent-color:var(--rh)}
@@ -112,7 +121,7 @@ button,select,input{font:inherit;color:inherit}
 .kb .w.r.l,.kb .b.r.l{fill:#7a5bd1}
 </style>
 <details class="hint" open><summary>Cara memakai</summary>
-<p><b>Dari YouTube:</b> tempel tautan, tekan "Analisis video". Jendela kecil terbuka berisi videonya. Tekan tombol bagikan, pilih tab jendela itu (pilihan Tab) dan centang bagikan audio tab. Video diputar otomatis. <b>Senyap</b> berarti suara video dimatikan di speaker Anda selama dianalisis, tetapi tetap direkam. <b>LIVE</b> berarti chord muncul langsung saat video berjalan. Setelah video habis, hasilnya dianalisis penuh lalu diputar ulang dari awal.</p>
+<p><b>Dari YouTube:</b> tempel tautan, tekan "Analisis video". Jendela kecil terbuka berisi videonya. Tekan tombol bagikan, pilih tab jendela itu (pilihan Tab) dan centang bagikan audio tab. Video diputar otomatis. Ada dua cara. <b>Live:</b> video di halaman ini terdengar dan Anda yang menekan play, lalu bermain sambil melihat chord yang mengikuti video. Analisisnya berjalan senyap di jendela kecil, jadi biarkan jendela itu terbuka sampai selesai. Setelah selesai, partitur lengkap mengikuti video yang Anda putar. <b>Senyap:</b> semua senyap dan Anda menunggu sampai selesai, lalu hasilnya diputar ulang dari awal.</p>
 <p><b>Suara:</b> "Audio asli" memutar rekaman video. "Piano" memutar aransemen piano hasil analisis. "Keduanya" memutar bersamaan. Tangan kanan memainkan chord dan melodi sederhana, tangan kiri memainkan bass. Ini bukan nada asli lagunya. Klik sebuah chord untuk memperbaikinya.</p>
 <p><b>File MIDI atau audio:</b> memuat file baru menggantikan lagu yang sedang terbuka. Dari file MIDI, suara selalu piano karena tidak ada audio asli. Perekaman hanya jalan di Chrome atau Edge di komputer, dan hanya untuk latihan pribadi.</p>
 </details>
@@ -982,6 +991,7 @@ function loop(){
 }
 function startPlay(from,noCount){
   ensureAudio(); AU.ctx.resume();
+  try{ if(mainPlaying()) YTM.p.pauseVideo(); }catch(e){}
   killBus();
   S.bus=AU.ctx.createGain(); S.bus.connect(AU.master);
   S.speed=+$('speed').value; S.from=from;
@@ -1199,7 +1209,7 @@ function startCapture(stream,tracks,silent,opt){
   if(S.playing) stopPlay();
   let mime=''; for(const m of ['audio/webm;codecs=opus','audio/webm','audio/mp4']) if(MediaRecorder.isTypeSupported(m)){ mime=m; break; }
   const chunks=[], as=new MediaStream(tracks), mr=new MediaRecorder(as,mime?{mimeType:mime}:undefined), t0=performance.now();
-  const R={judul:(opt&&opt.judul)||'',vdur:(opt&&opt.vdur)||0,mr,cancel:false,yt:!!(opt&&opt.yt),t0,vstart:0}; REC=R;
+  const R={id:(opt&&opt.id)||null,live:!!(opt&&opt.live),judul:(opt&&opt.judul)||'',vdur:(opt&&opt.vdur)||0,mr,cancel:false,yt:!!(opt&&opt.yt),t0,vstart:0}; REC=R;
   mr.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
   liveStart(as);
   const timer=setInterval(()=>{ $('liveT').textContent=fmt((performance.now()-t0)/1000); },300);
@@ -1214,10 +1224,11 @@ function startCapture(stream,tracks,silent,opt){
     for(const k in KEYS) KEYS[k].classList.remove('ct');
     if(R.cancel){ $('status').textContent='Perekaman dibatalkan.'; return; }
     try{
-      await loadAudioBuffer(await new Blob(chunks,{type:mr.mimeType}).arrayBuffer(),R.yt&&YT.judul?YT.judul:'Rekaman tab');
-      if(R.yt){ LY.base=R.vstart||0; S.raw.ytStart=R.vstart||0; S.raw.vidDur=R.vdur||0; $('lyQ').value=R.judul||''; }
-      $('status').textContent+=' · diputar ulang dari awal'; if(R.yt) ytMsg('Selesai. Rekaman hanya ada di memori halaman ini dan hilang saat ditutup.');
-      startPlay(0);
+      await loadAudioBuffer(await new Blob(chunks,{type:mr.mimeType}).arrayBuffer(),R.yt&&YTS.judul?YTS.judul:'Rekaman tab');
+      if(R.yt){ LY.base=R.vstart||0; S.raw.ytStart=R.vstart||0; S.raw.vidDur=R.vdur||0; S.raw.ytId=R.id; $('lyQ').value=R.judul||''; }
+      if(!(R.yt&&R.live)) $('status').textContent+=' · diputar ulang dari awal'; if(R.yt&&!R.live) ytMsg('Selesai. Rekaman hanya ada di memori halaman ini dan hilang saat ditutup.');
+      if(R.yt&&R.live){ ytMsg('Selesai. Putar video di atas dan partitur akan mengikuti, atau tekan ▶ untuk memutar audio asli.'); }
+      else startPlay(0);
     }catch(e){ fail(e.message||'Rekaman tidak bisa dianalisis.'); }
   };
   stream.getTracks().forEach(t=>t.addEventListener('ended',()=>{ if(REC===R&&mr.state!=='inactive') mr.stop(); }));
@@ -1226,7 +1237,7 @@ function startCapture(stream,tracks,silent,opt){
 function liveStart(ms){
   const C=window.AudioContext||window.webkitAudioContext, ctx=new C(), src=ctx.createMediaStreamSource(ms), an=ctx.createAnalyser();
   an.fftSize=8192; an.smoothingTimeConstant=0.3; src.connect(an);
-  Object.assign(LIVE,{ctx,an,buf:new Float32Array(an.frequencyBinCount),hc:[],hb:[],cur:null,pend:null,pendN:0,trail:[]});
+  Object.assign(LIVE,{ctx,an,buf:new Float32Array(an.frequencyBinCount),hc:[],hb:[],cur:null,pend:null,pendN:0,trail:[],tl:[]});
   LIVE.timer=setInterval(liveTick,120);
 }
 function liveStop(){ clearInterval(LIVE.timer); try{ if(LIVE.ctx) LIVE.ctx.close(); }catch(e){} LIVE.ctx=null; }
@@ -1256,11 +1267,16 @@ function liveTick(){
   if(same(best,LIVE.pend)) LIVE.pendN++; else { LIVE.pend=best; LIVE.pendN=1; }
   if(LIVE.pendN>=2){ LIVE.cur=best; LIVE.pend=null; LIVE.pendN=0; liveShow(best); }
 }
-function liveShow(c){
-  const name=NS[c.root]+SUF[c.q], tones=new Set((CT[c.q]||CT['']).map(i=>(c.root+i)%12));
-  LIVE.trail.push(name);
-  $('liveChord').textContent=name; $('liveTrail').textContent=LIVE.trail.slice(-9).join(' → ');
+function liveDisplay(c,trail){
+  const name=c.name||(NS[c.root]+SUF[c.q]), tones=new Set((CT[c.q]||CT['']).map(i=>(c.root+i)%12));
+  $('liveChord').textContent=name; $('liveTrail').textContent=(trail||[]).slice(-9).join(' → ');
   for(const k in KEYS){ const el=KEYS[k]; el.classList.remove('r','l'); el.classList.toggle('ct',tones.has(+k%12)); }
+}
+function liveShow(c){
+  const name=NS[c.root]+SUF[c.q];
+  LIVE.trail.push(name);
+  if(REC&&REC.yt&&REC.vstart) LIVE.tl.push({t:(performance.now()-REC.t0)/1000-REC.vstart,root:c.root,q:c.q,name});
+  if(!mainPlaying()) liveDisplay({root:c.root,q:c.q,name},LIVE.trail);
 }
 function openPop(gi,el){
   const g=S.raw.segs[gi], names=S.flats?NF:NS;
@@ -1286,7 +1302,7 @@ $('demo').addEventListener('click',()=>loadSong(demoSong()));
 $('afile').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(f) handleAudio(f); });
 
 /* ===== YouTube lewat jendela analisis (pop-up) ===== */
-const YT={w:null,id:null,ready:false,dur:0,judul:'',busy:false};
+const YTS={w:null,id:null,ready:false,dur:0,judul:'',busy:false};
 function ytId(u){
   try{ u=new URL(String(u).trim()); }catch(e){ return null; }
   const h=u.hostname.replace(/^(www|m|music)\./,''); let m;
@@ -1298,25 +1314,55 @@ function ytId(u){
   return /^[\w-]{11}$/.test(m||'')?m:null;
 }
 function ytMsg(t,err){ const el=$('ytMsg'); el.textContent=t; el.style.color=err?'var(--bad,#c0392b)':''; if(err) toast(t); }
-function ytClose(){ if(YT.w&&!YT.w.closed){ try{ YT.w.postMessage({ayri:'utama',cmd:'tutup'},YT.o); }catch(e){} try{ YT.w.close(); }catch(e){} } YT.w=null; YT.ready=false; $('ytShare').hidden=true; YT.busy=false; $('ytGo').disabled=false; }
+function ytClose(){ if(YTS.w&&!YTS.w.closed){ try{ YTS.w.postMessage({ayri:'utama',cmd:'tutup'},YTS.o); }catch(e){} try{ YTS.w.close(); }catch(e){} } YTS.w=null; YTS.ready=false; $('ytShare').hidden=true; YTS.busy=false; $('ytGo').disabled=false; }
+const YTM={p:null,ready:false,id:null,mode:'live'};
+function ytMainDestroy(){ try{ if(YTM.p&&YTM.p.destroy) YTM.p.destroy(); }catch(e){} YTM.p=null; YTM.ready=false; const b=$('ytMainBox'); b.innerHTML='<div id="ytMainP"></div>'; b.hidden=true; }
+function ytMainLoad(id){
+  ytMainDestroy(); YTM.id=id; $('ytMainBox').hidden=false;
+  const make=()=>{ YTM.p=new YT.Player('ytMainP',{videoId:id,width:'100%',height:'100%',
+    playerVars:{rel:0,playsinline:1,modestbranding:1,origin:/^https?:/.test(location.protocol)?location.origin:undefined},
+    events:{onReady:()=>{ YTM.ready=true; },
+      onStateChange:e=>{ if(e.data===1&&S.playing) pausePlay(); },
+      onError:e=>{ const c=e.data; ytMsg(c===101||c===150?'Pemilik video melarang diputar di situs lain.':'Video di halaman ini tidak bisa diputar (kode '+c+'). Analisis tetap bisa berjalan.',1); }}}); };
+  if(window.YT&&window.YT.Player){ make(); return; }
+  window.onYouTubeIframeAPIReady=make;
+  if(!document.getElementById('ytApi')){ const s=document.createElement('script'); s.id='ytApi'; s.src='https://www.youtube.com/iframe_api'; s.onerror=()=>ytMsg('Pemutar YouTube gagal dimuat.',1); document.head.appendChild(s); }
+}
+function mainPlaying(){ try{ return !!(YTM.p&&YTM.ready&&YTM.p.getPlayerState()===1); }catch(e){ return false; } }
+function ytFollow(){
+  if(!mainPlaying()||S.playing) return;
+  const tm=YTM.p.getCurrentTime();
+  if(REC&&REC.yt){
+    const lim=(performance.now()-REC.t0)/1000-(REC.vstart||0), tl=LIVE.tl||[];
+    if(!REC.vstart){ return; }
+    if(tm>lim+0.3){ $('liveChord').textContent='…'; $('liveTrail').textContent='menunggu analisis'; return; }
+    let i=tl.length-1; while(i>=0&&tl[i].t>tm) i--;
+    if(i>=0) liveDisplay(tl[i],tl.slice(Math.max(0,i-8),i+1).map(x=>x.name));
+  } else if(S.raw&&S.raw.audio&&S.raw.ytId===YTM.id){
+    const pos=tm+(S.raw.ytStart||0)-S.raw.audio.t0;
+    if(pos>=0&&pos<=S.total+0.3){ S.pos=Math.min(pos,S.total); paint(S.pos); }
+  }
+}
+setInterval(ytFollow,100);
 function ytOpen(){
   const id=ytId($('ytUrl').value); if(!id){ ytMsg('Tautan YouTube tidak dikenali. Contoh: https://www.youtube.com/watch?v=...',1); return; }
   if(REC) return;
-  ytClose(); YT.id=id; YT.o=/^https?:/.test(location.protocol)?location.origin:'*';
+  ytClose(); YTS.id=id; YTS.mode=(document.querySelector('input[name=ytMode]:checked')||{}).value||'live';
+  if(YTS.mode==='live') ytMainLoad(id); else ytMainDestroy(); YTS.o=/^https?:/.test(location.protocol)?location.origin:'*';
   const w=window.open('analis.html?v='+id,'piano-analis','popup=yes,width=560,height=400');
   if(!w){ ytMsg('Jendela analisis diblokir browser. Izinkan pop-up untuk halaman ini lalu tekan lagi.',1); return; }
-  YT.w=w; YT.busy=true; $('ytGo').disabled=true; ytMsg('Membuka jendela analisis…');
+  YTS.w=w; YTS.busy=true; $('ytGo').disabled=true; ytMsg('Membuka jendela analisis…');
 }
 window.addEventListener('message',e=>{
-  const d=e.data; if(!YT.w||e.source!==YT.w||!d||d.ayri!=='analis') return;
-  if(d.ev==='siap'){ YT.ready=true; YT.dur=d.dur||0; YT.judul=d.judul||''; $('ytShare').hidden=false; $('ytGo').disabled=false; ytMsg('Siap: '+(YT.judul||'video')+(YT.dur?' ('+fmt(YT.dur)+')':'')+'. Tekan tombol bagikan, lalu pilih tab "Main Piano Analisis" (pilihan Tab) dan centang bagikan audio tab.'); }
+  const d=e.data; if(!YTS.w||e.source!==YTS.w||!d||d.ayri!=='analis') return;
+  if(d.ev==='siap'){ YTS.ready=true; YTS.dur=d.dur||0; YTS.judul=d.judul||''; $('ytShare').hidden=false; $('ytGo').disabled=false; ytMsg('Siap: '+(YTS.judul||'video')+(YTS.dur?' ('+fmt(YTS.dur)+')':'')+'. Tekan tombol bagikan, lalu pilih tab "Main Piano Analisis" (pilihan Tab) dan centang bagikan audio tab.'); }
   else if(d.ev==='galat'){ ytMsg(d.teks||'Gagal.',1); $('ytGo').disabled=false; }
   else if(d.ev==='mulai'){ if(REC&&REC.yt&&!REC.vstart) REC.vstart=(performance.now()-REC.t0)/1000; }
   else if(d.ev==='selesai'){ if(REC&&REC.yt) REC.mr.stop(); }
-  else if(d.ev==='tertutup'){ if(REC&&REC.yt) REC.mr.stop(); else { YT.ready=false; $('ytShare').hidden=true; $('ytGo').disabled=false; } }
+  else if(d.ev==='tertutup'){ if(REC&&REC.yt) REC.mr.stop(); else { YTS.ready=false; $('ytShare').hidden=true; $('ytGo').disabled=false; } }
 });
 async function ytShare(){
-  if(!YT.w||YT.w.closed||!YT.ready){ ytMsg('Jendela analisis sudah tertutup. Tekan "Analisis video" lagi.',1); return; }
+  if(!YTS.w||YTS.w.closed||!YTS.ready){ ytMsg('Jendela analisis sudah tertutup. Tekan "Analisis video" lagi.',1); return; }
   let stream;
   try{
     stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{suppressLocalAudioPlayback:true,echoCancellation:false,noiseSuppression:false,autoGainControl:false},selfBrowserSurface:'exclude',preferCurrentTab:false});
@@ -1326,9 +1372,9 @@ async function ytShare(){
   const tr=stream.getAudioTracks();
   if(!tr.length){ stream.getTracks().forEach(t=>t.stop()); ytMsg('Audio tab tidak ikut dibagikan. Centang "Bagikan audio tab".',1); return; }
   $('recMode').value='silent';
-  startCapture(stream,tr,true,{yt:true,judul:YT.judul,vdur:YT.dur});
+  startCapture(stream,tr,true,{yt:true,judul:YTS.judul,vdur:YTS.dur,id:YTS.id,live:YTS.mode==='live'});
   ytMsg('Merekam. Anda boleh pindah ke tab lain. Chord muncul langsung di bawah.');
-  setTimeout(()=>{ try{ YT.w.postMessage({ayri:'utama',cmd:'putar'},YT.o); }catch(e){} },400);
+  setTimeout(()=>{ try{ YTS.w.postMessage({ayri:'utama',cmd:'putar'},YTS.o); }catch(e){} },400);
 }
 $('ytGo').addEventListener('click',ytOpen);
 $('ytShare').addEventListener('click',ytShare);
