@@ -55,6 +55,10 @@ button,select,input{font:inherit;color:inherit}
   <span id="ytMsg" class="ytmsg" role="status"></span>
   <div id="ytMainBox" hidden><div id="ytMainP"></div></div>
 </div>
+<div class="micbox" id="micBox">
+  <button class="btn primary" id="micGo" type="button">Dengarkan lewat mikrofon</button>
+  <span class="micnote">Untuk HP dan tablet, atau lagu yang diputar dari speaker lain. Putar lagunya, dekatkan ke perangkat ini, dan chord muncul langsung. Hasilnya lebih kasar daripada analisis tab di komputer.</span>
+</div>
 <div class="load">
   <input type="file" id="file" accept=".mid,.midi,audio/midi,audio/x-midi">
   <label for="file" class="btn primary">Pilih file MIDI</label>
@@ -118,6 +122,9 @@ button,select,input{font:inherit;color:inherit}
 @media (max-height:700px) and (orientation:landscape){ .player{position:static} }
 @media (max-height:900px) and (min-width:641px){ .kb{max-height:84px} }
 @media (pointer:coarse){ .btn,.seg button,select.btn,.play,.stop{min-height:44px} .chk{min-height:36px} }
+#micBox{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0 10px}
+.micnote{flex:1 1 260px;font-size:.84rem;color:var(--mute)}
+.adv #micBox{margin:0;flex:1 0 100%}
 #plOpt{padding:6px 12px;font-size:.88rem}
 .player.mini .snd,.player.mini .ctbar,.player.mini #spdL{display:none}
 #ytNo{flex:1 0 100%;margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--lh) 12%,transparent);font-size:.88rem}
@@ -142,6 +149,7 @@ button,select,input{font:inherit;color:inherit}
 <details class="hint" open><summary>Cara memakai</summary>
 <p><b>Dari YouTube:</b> tempel tautan, tekan "Analisis video". Jendela kecil terbuka berisi videonya. Tekan tombol bagikan, pilih tab jendela itu (pilihan Tab) dan centang bagikan audio tab. Video diputar otomatis. Ada dua cara. <b>Live:</b> video di halaman ini terdengar dan Anda yang menekan play, lalu bermain sambil melihat chord yang mengikuti video. Analisisnya berjalan senyap di jendela kecil, jadi biarkan jendela itu terbuka sampai selesai. Setelah selesai, partitur lengkap mengikuti video yang Anda putar. <b>Senyap:</b> semua senyap dan Anda menunggu sampai selesai, lalu hasilnya diputar ulang dari awal.</p>
 <p><b>Suara:</b> "Audio asli" memutar rekaman video. "Piano" memutar aransemen piano hasil analisis. "Keduanya" memutar bersamaan. Tangan kanan memainkan chord dan melodi sederhana, tangan kiri memainkan bass. Ini bukan nada asli lagunya. Klik sebuah chord untuk memperbaikinya.</p>
+<p><b>Di HP atau tablet:</b> tempel tautan lalu tekan "Tampilkan video" (boleh dilewati kalau lagunya diputar dari tempat lain). Tekan "Dengarkan lewat mikrofon", izinkan mikrofon, lalu putar lagunya dekat perangkat ini. Chord muncul langsung. Tekan Selesai untuk analisis penuh. Hasilnya lebih kasar daripada di komputer, jadi pakai ruangan tenang dan volume cukup keras.</p>
 <p><b>File MIDI atau audio:</b> memuat file baru menggantikan lagu yang sedang terbuka. Dari file MIDI, suara selalu piano karena tidak ada audio asli. Perekaman hanya jalan di Chrome atau Edge di komputer, dan hanya untuk latihan pribadi.</p>
 </details>
 <div class="pop" id="pop" role="dialog" aria-label="Ubah chord" hidden>
@@ -1229,22 +1237,23 @@ function startCapture(stream,tracks,silent,opt){
   if(S.playing) stopPlay();
   let mime=''; for(const m of ['audio/webm;codecs=opus','audio/webm','audio/mp4']) if(MediaRecorder.isTypeSupported(m)){ mime=m; break; }
   const chunks=[], as=new MediaStream(tracks), mr=new MediaRecorder(as,mime?{mimeType:mime}:undefined), t0=performance.now();
-  const R={id:(opt&&opt.id)||null,live:!!(opt&&opt.live),judul:(opt&&opt.judul)||'',vdur:(opt&&opt.vdur)||0,mr,cancel:false,yt:!!(opt&&opt.yt),t0,vstart:0}; REC=R;
+  const R={id:(opt&&opt.id)||null,live:!!(opt&&opt.live),judul:(opt&&opt.judul)||'',vdur:(opt&&opt.vdur)||0,mr,cancel:false,yt:!!(opt&&opt.yt),mic:!!(opt&&opt.mic),t0,vstart:0}; REC=R;
   mr.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
   liveStart(as);
   const timer=setInterval(()=>{ $('liveT').textContent=fmt((performance.now()-t0)/1000); },300);
   $('liveBox').hidden=false; $('liveChord').textContent='–'; $('liveTrail').textContent=''; $('liveT').textContent='0:00';
-  $('rec').classList.add('on'); $('rec').textContent='■ Selesai merekam';
+  if(R.mic){ $('micGo').textContent='■ Selesai mendengarkan'; } else { $('rec').classList.add('on'); $('rec').textContent='■ Selesai merekam'; }
   const noSup=silent&&!(navigator.mediaDevices.getSupportedConstraints&&navigator.mediaDevices.getSupportedConstraints().suppressLocalAudioPlayback);
   $('status').textContent=silent?(noSup?'Merekam. Browser ini belum mendukung mode senyap, jadi suara tab tetap terdengar.':'Merekam dalam mode senyap. Suara tab dimatikan, chord tetap dihitung.'):'Merekam. Putar videonya dan ikuti chord yang muncul langsung.';
   mr.onstop=async()=>{
     clearInterval(timer); liveStop(); stream.getTracks().forEach(t=>t.stop()); REC=null;
     if(R.yt){ ytClose(); ytMsg('Selesai merekam. Menganalisis…'); }
-    $('liveBox').hidden=true; $('rec').classList.remove('on'); $('rec').textContent='Rekam tab YouTube';
+    $('liveBox').hidden=true; $('rec').classList.remove('on'); $('rec').textContent='Rekam tab manual'; $('micGo').textContent='Dengarkan lewat mikrofon';
     for(const k in KEYS) KEYS[k].classList.remove('ct');
     if(R.cancel){ $('status').textContent='Perekaman dibatalkan.'; return; }
     try{
-      await loadAudioBuffer(await new Blob(chunks,{type:mr.mimeType}).arrayBuffer(),R.yt&&YTS.judul?YTS.judul:'Rekaman tab');
+      await loadAudioBuffer(await new Blob(chunks,{type:mr.mimeType}).arrayBuffer(),R.yt&&YTS.judul?YTS.judul:(R.mic?'Rekaman mikrofon':'Rekaman tab'));
+      if(R.mic){ LY.base=R.vstart||0; S.raw.ytStart=R.vstart||0; S.raw.ytId=R.id; setSnd('p'); ytMsg('Selesai. Tekan ▶ untuk memutar aransemen piano, atau putar video dan partitur akan mengikuti.'); $('status').textContent+=' · dari mikrofon, hasil lebih kasar'; return; }
       if(R.yt){ LY.base=R.vstart||0; S.raw.ytStart=R.vstart||0; S.raw.vidDur=R.vdur||0; S.raw.ytId=R.id; $('lyQ').value=R.judul||''; }
       if(!(R.yt&&R.live)) $('status').textContent+=' · diputar ulang dari awal'; if(R.yt&&!R.live) ytMsg('Selesai. Rekaman hanya ada di memori halaman ini dan hilang saat ditutup.');
       if(R.yt&&R.live){ ytMsg('Selesai. Putar video di atas dan partitur akan mengikuti, atau tekan ▶ untuk memutar audio asli.'); }
@@ -1256,7 +1265,7 @@ function startCapture(stream,tracks,silent,opt){
 }
 function liveStart(ms){
   const C=window.AudioContext||window.webkitAudioContext, ctx=new C(), src=ctx.createMediaStreamSource(ms), an=ctx.createAnalyser();
-  an.fftSize=8192; an.smoothingTimeConstant=0.3; src.connect(an);
+  an.fftSize=8192; an.smoothingTimeConstant=0.3; src.connect(an); if(ctx.resume) ctx.resume();
   Object.assign(LIVE,{ctx,an,buf:new Float32Array(an.frequencyBinCount),hc:[],hb:[],cur:null,pend:null,pendN:0,trail:[],tl:[]});
   LIVE.timer=setInterval(liveTick,120);
 }
@@ -1295,7 +1304,7 @@ function liveDisplay(c,trail){
 function liveShow(c){
   const name=NS[c.root]+SUF[c.q];
   LIVE.trail.push(name);
-  if(REC&&REC.yt&&REC.vstart) LIVE.tl.push({t:(performance.now()-REC.t0)/1000-REC.vstart,root:c.root,q:c.q,name});
+  if(REC&&(REC.yt||REC.mic)&&REC.vstart) LIVE.tl.push({t:(performance.now()-REC.t0)/1000-REC.vstart,root:c.root,q:c.q,name});
   if(!mainPlaying()) liveDisplay({root:c.root,q:c.q,name},LIVE.trail);
 }
 function openPop(gi,el){
@@ -1335,6 +1344,7 @@ function ytId(u){
 }
 function ytMsg(t,err){ const el=$('ytMsg'); el.textContent=t; el.style.color=err?'var(--bad,#c0392b)':''; if(err) toast(t); }
 function ytClose(){ if(YTS.w&&!YTS.w.closed){ try{ YTS.w.postMessage({ayri:'utama',cmd:'tutup'},YTS.o); }catch(e){} try{ YTS.w.close(); }catch(e){} } YTS.w=null; YTS.ready=false; $('ytShare').hidden=true; YTS.busy=false; $('ytGo').disabled=false; }
+let MOBILE=false;
 const YTM={p:null,ready:false,id:null,mode:'live'};
 function ytMainDestroy(){ try{ if(YTM.p&&YTM.p.destroy) YTM.p.destroy(); }catch(e){} YTM.p=null; YTM.ready=false; const b=$('ytMainBox'); b.innerHTML='<div id="ytMainP"></div>'; b.hidden=true; }
 function ytMainLoad(id){
@@ -1342,7 +1352,7 @@ function ytMainLoad(id){
   const make=()=>{ YTM.p=new YT.Player('ytMainP',{videoId:id,width:'100%',height:'100%',
     playerVars:{rel:0,playsinline:1,modestbranding:1,origin:/^https?:/.test(location.protocol)?location.origin:undefined},
     events:{onReady:()=>{ YTM.ready=true; },
-      onStateChange:e=>{ if(e.data===1&&S.playing) pausePlay(); },
+      onStateChange:e=>{ if(e.data===1){ if(REC&&REC.mic&&!REC.vstart) REC.vstart=(performance.now()-REC.t0)/1000; if(S.playing) pausePlay(); } },
       onError:e=>{ const c=e.data; ytMsg(c===101||c===150?'Pemilik video melarang diputar di situs lain.':'Video di halaman ini tidak bisa diputar (kode '+c+'). Analisis tetap bisa berjalan.',1); }}}); };
   if(window.YT&&window.YT.Player){ make(); return; }
   window.onYouTubeIframeAPIReady=make;
@@ -1352,7 +1362,7 @@ function mainPlaying(){ try{ return !!(YTM.p&&YTM.ready&&YTM.p.getPlayerState()=
 function ytFollow(){
   if(!mainPlaying()||S.playing) return;
   const tm=YTM.p.getCurrentTime();
-  if(REC&&REC.yt){
+  if(REC&&(REC.yt||REC.mic)){
     const lim=(performance.now()-REC.t0)/1000-(REC.vstart||0), tl=LIVE.tl||[];
     if(!REC.vstart){ return; }
     if(tm>lim+0.3){ $('liveChord').textContent='…'; $('liveTrail').textContent='menunggu analisis'; return; }
@@ -1367,6 +1377,7 @@ setInterval(ytFollow,100);
 function ytOpen(){
   const id=ytId($('ytUrl').value); if(!id){ ytMsg('Tautan YouTube tidak dikenali. Contoh: https://www.youtube.com/watch?v=...',1); return; }
   if(REC) return;
+  if(MOBILE){ ytMainLoad(id); ytMsg('Video siap di bawah. Tekan play, lalu tekan "Dengarkan lewat mikrofon" (atau putar lagunya dari perangkat lain).'); return; }
   ytClose(); YTS.id=id; YTS.mode=(document.querySelector('input[name=ytMode]:checked')||{}).value||'live';
   if(YTS.mode==='live') ytMainLoad(id); else ytMainDestroy(); YTS.o=/^https?:/.test(location.protocol)?location.origin:'*';
   const w=window.open('analis.html?v='+id,'piano-analis','popup=yes,width=560,height=400');
@@ -1406,14 +1417,27 @@ async function ytShare(){
   const ua=navigator.userAgent||'', touchMac=/Macintosh/.test(ua)&&(navigator.maxTouchPoints>1||matchMedia('(pointer:coarse)').matches);
   const ok=!(/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||touchMac)&&navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia;
   if(!ok){
-    $('ytNo').hidden=false;
-    ['ytUrl','ytGo'].forEach(i=>{ $(i).disabled=true; });
-    document.querySelectorAll('input[name=ytMode]').forEach(r=>{ r.disabled=true; });
-    document.querySelector('.ytmode').hidden=true; $('ytUrl').hidden=true; $('ytGo').hidden=true;
+    MOBILE=true;
+    $('ytNo').textContent='Di HP dan tablet, browser tidak bisa membagikan suara tab, jadi analisisnya lewat mikrofon: tampilkan video di sini, tekan "Dengarkan lewat mikrofon", lalu putar videonya (atau lagu dari perangkat lain) dekat perangkat ini. Hasil terbaik didapat di komputer dengan Chrome atau Edge.';
+    $('ytNo').hidden=false; $('ytGo').textContent='Tampilkan video'; $('ytUrl').placeholder='Tempel tautan YouTube (opsional)';
+    document.querySelector('.ytmode').hidden=true;
     const adv=document.querySelector('.adv'); if(adv) adv.hidden=true;
-  }
+  } else { const row=document.querySelector('.adv .advr'); if(row) row.appendChild($('micBox')); }
   if(window.ResizeObserver){ const pl=document.querySelector('.player'); new ResizeObserver(()=>{ document.documentElement.style.setProperty('--ph',(getComputedStyle(pl).position==='static'?0:Math.round(pl.getBoundingClientRect().height))+'px'); }).observe(pl); }
 })();
+
+async function micToggle(){
+  if(REC){ REC.mr.stop(); return; }
+  $('status').classList.remove('err');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){ fail('Browser ini tidak bisa merekam dari mikrofon.'); return; }
+  let stream;
+  try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}); }
+  catch(e){ fail(e&&e.name==='NotAllowedError'?'Izin mikrofon ditolak. Izinkan mikrofon untuk situs ini di pengaturan browser, lalu coba lagi.':'Mikrofon tidak bisa dipakai: '+(e&&e.message||e)); return; }
+  const tr=stream.getAudioTracks(); if(!tr.length){ stream.getTracks().forEach(t=>t.stop()); fail('Mikrofon tidak ditemukan.'); return; }
+  startCapture(stream,tr,false,{mic:true,id:YTM.id||null,judul:YTS.judul||''});
+  $('status').textContent='Mendengarkan lewat mikrofon. Putar lagunya sekarang, dekat dengan perangkat ini, lalu tekan Selesai.';
+}
+$('micGo').addEventListener('click',micToggle);
 $('ytGo').addEventListener('click',ytOpen);
 $('ytShare').addEventListener('click',ytShare);
 $('ytUrl').addEventListener('keydown',e=>{ if(e.key==='Enter') ytOpen(); });
