@@ -1,0 +1,26 @@
+name: Build iPad/iPhone IPA (tanpa tanda tangan, untuk sideload)
+on:
+  workflow_dispatch:
+jobs:
+  ipa:
+    runs-on: macos-15
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run cap:sync
+      - name: Build untuk perangkat tanpa tanda tangan
+        working-directory: app/ios/App
+        run: |
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Susun IPA
+        run: |
+          mkdir -p out/Payload
+          cp -R ios/App/build/Build/Products/Release-iphoneos/App.app out/Payload/
+          cd out && zip -qry MainPiano.ipa Payload && ls -l MainPiano.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: MainPiano-ipa, path: app/out/MainPiano.ipa }
