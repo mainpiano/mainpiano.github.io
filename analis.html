@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Piano Angka Analisis</title>
+<style>
+html,body{margin:0;height:100%;background:#111;color:#eee;font:14px system-ui,sans-serif}
+#wrap{display:flex;flex-direction:column;height:100%}
+#p{flex:1;min-height:0}#p iframe{width:100%;height:100%;border:0}
+#bar{padding:8px 12px;background:#1b1b1b;display:flex;gap:10px;align-items:center;justify-content:space-between}
+#st{opacity:.85;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style></head><body>
+<div id="wrap"><div id="p"></div><div id="bar"><span id="st">Memuat pemutar…</span></div></div>
+<script>
+(function(){
+  var qs=new URLSearchParams(location.search), id=(qs.get('v')||'').match(/^[\w-]{11}$/)?qs.get('v'):null;
+  var st=document.getElementById('st'), P=null, ready=false, started=false;
+  var TO=location.origin==='null'?'*':location.origin;
+  function say(o){ o.ayri='analis'; try{ if(window.opener) window.opener.postMessage(o,TO); }catch(e){} }
+  function msg(t){ st.textContent=t; }
+  if(!id){ msg('Tautan video tidak valid.'); say({ev:'galat',teks:'Tautan video tidak valid.'}); return; }
+  window.onYouTubeIframeAPIReady=function(){
+    P=new YT.Player('p',{videoId:id,width:'100%',height:'100%',
+      playerVars:{rel:0,playsinline:1,controls:1,modestbranding:1,origin:/^https?:/.test(location.protocol)?location.origin:undefined},
+      events:{
+        onReady:function(){ ready=true; var d=P.getVideoData?P.getVideoData():{}; msg('Siap. Kembali ke jendela utama lalu bagikan tab ini.'); say({ev:'siap',dur:P.getDuration(),judul:d.title||''}); },
+        onStateChange:function(e){
+          if(e.data===YT.PlayerState.PLAYING){ if(!started){ started=true; say({ev:'mulai'}); } msg('Memutar. Senyap di komputer Anda, suara tetap ditangkap.'); }
+          else if(e.data===YT.PlayerState.ENDED){ msg('Selesai.'); say({ev:'selesai'}); }
+          else if(e.data===YT.PlayerState.BUFFERING){ say({ev:'buffer'}); }
+        },
+        onError:function(e){ var c=e.data; var t=(c===101||c===150)?'Pemilik video melarang diputar di situs lain.':(c===153||c===152)?'Pemutar butuh alamat https. Buka lewat situs yang di-hosting, bukan file lokal.':'Video tidak bisa diputar (kode '+c+').'; msg(t); say({ev:'galat',teks:t}); }
+      }});
+  };
+  window.addEventListener('message',function(e){
+    if(e.source!==window.opener) return; var d=e.data; if(!d||d.ayri!=='utama'||!P||!ready) return;
+    if(d.cmd==='putar'){ P.seekTo(0,true); P.playVideo(); }
+    else if(d.cmd==='henti'){ try{P.pauseVideo();}catch(x){} }
+    else if(d.cmd==='tutup'){ window.close(); }
+  });
+  window.addEventListener('beforeunload',function(){ say({ev:'tertutup'}); });
+  var s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; s.onerror=function(){ msg('Gagal memuat pemutar YouTube.'); say({ev:'galat',teks:'Gagal memuat pemutar YouTube.'}); }; document.head.appendChild(s);
+})();
+</script></body></html>

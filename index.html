@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piano angka dua tangan</title>
+<meta name="claude:search" content="Alat web untuk belajar piano dari file MIDI atau audio. Menampilkan notasi angka (1 2 3...) untuk tangan kanan dan kiri, chord di atasnya, dan keyboard virtual yang menyala saat lagu diputar. Dari audio atau rekaman tab YouTube, ia menghitung chord dan tempo lalu membuat aransemen piano sederhana yang bisa dikoreksi. Ada tiga tingkat kesulitan (mahir, menengah, pemula), ulang birama, metronom dengan hitungan masuk, chord yang ditandai di keyboard, pembagian tangan per track MIDI, transpose, kecepatan, dan putar per tangan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* layout: sticky player (transport + keyboard) on top, settings row, then measures flowing in wrapped lines */
+:root{--bg:#f3f4f7;--panel:#fff;--ink:#16181d;--mute:#5d6470;--line:#d9dce3;--rh:#1f56c8;--lh:#b4520d;--chord:#0b7a5a;--kw:#fbfbfd;--kbk:#23262d;--ok:#0b7a5a;--bad:#b3261e;--font-d:"Bricolage Grotesque",system-ui,sans-serif;--font-b:"IBM Plex Sans",system-ui,sans-serif;--font-n:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101216;--panel:#181b21;--ink:#eceef2;--mute:#9aa1ad;--line:#2b303a;--rh:#6c9bff;--lh:#f0903f;--chord:#4fd1a5;--kw:#d9dde5;--kbk:#0c0d10;--ok:#4fd1a5;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101216;--panel:#181b21;--ink:#eceef2;--mute:#9aa1ad;--line:#2b303a;--rh:#6c9bff;--lh:#f0903f;--chord:#4fd1a5;--kw:#d9dde5;--kbk:#0c0d10;--ok:#4fd1a5;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-b)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--rh);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+<style>
+.top{max-width:1180px;margin:0 auto;padding:22px 16px 12px;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between}
+.top h1{font:700 1.7rem/1.1 var(--font-d);margin:0 0 4px;letter-spacing:-.01em}
+.top p{margin:0;color:var(--mute);max-width:46ch}
+.load{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--rh)}
+.btn.primary{background:var(--rh);border-color:var(--rh);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.primary{color:#0b1220}}
+:root[data-theme="dark"] .btn.primary{color:#0b1220}
+#file,#afile{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#file:focus-visible+label,#afile:focus-visible+label{outline:2px solid var(--rh);outline-offset:2px}
+[hidden]{display:none!important}
+.btn.rec{border-color:var(--lh);color:var(--lh)}
+.btn.rec.on{background:var(--lh);color:#fff}
+</style>
+<div>
+  <h1>Piano angka dua tangan</h1>
+  <p>Muat file MIDI atau audio. Notasi angka tangan kanan dan kiri, chord, dan keyboard berjalan bersama lagunya.</p>
+</div>
+<div class="yt" id="ytBox">
+  <input id="ytUrl" type="url" inputmode="url" autocomplete="off" placeholder="Tempel tautan YouTube" aria-label="Tautan video YouTube">
+  <button class="btn primary" id="ytGo" type="button">Analisis video</button>
+  <button class="btn" id="ytShare" type="button" hidden>Bagikan tab "Piano Angka Analisis" dan mulai</button>
+  <span id="ytMsg" class="ytmsg" role="status"></span>
+</div>
+<div class="load">
+  <input type="file" id="file" accept=".mid,.midi,audio/midi,audio/x-midi">
+  <label for="file" class="btn primary">Pilih file MIDI</label>
+  <input type="file" id="afile" accept="audio/*,video/mp4,video/webm,.mp3,.m4a,.wav,.ogg,.flac,.aac,.mp4,.webm">
+  <label for="afile" class="btn">Pilih file audio</label>
+  <select class="btn" id="recMode" aria-label="Mode rekam"><option value="along">Play along</option><option value="silent">Senyap</option></select>
+  <button class="btn rec" id="rec" type="button">Rekam tab manual</button>
+  <button class="btn" id="demo" type="button">Lagu contoh</button>
+</div>
+</header>
+
+<div class="wrap" id="wrap">
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px 40px}
+.hint{margin:0 0 8px;font-size:.85rem;color:var(--mute)}
+.hint summary{cursor:pointer;color:var(--ink);font-weight:500}
+.hint p{margin:6px 0 0;max-width:78ch}
+.pop{position:fixed;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;gap:8px;flex-wrap:wrap;box-shadow:0 8px 28px rgba(0,0,0,.22);width:240px}
+.pop select{flex:1 1 90px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 6px}
+.pop .btn{padding:5px 10px;font-size:.85rem}
+.status{margin:0 0 10px;font-size:.9rem;color:var(--mute);min-height:1.4em}
+.status.err{color:var(--bad)}
+.player{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tr{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.tr .play{width:44px;height:44px;border-radius:50%;border:0;background:var(--rh);color:#fff;font-size:1.1rem;cursor:pointer;display:grid;place-items:center}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tr .play{color:#0b1220}}
+:root[data-theme="dark"] .tr .play{color:#0b1220}
+.tr .stop{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.seek{flex:1 1 220px;min-width:160px;accent-color:var(--rh)}
+.time{font:500 .85rem var(--font-n);color:var(--mute);min-width:92px;text-align:right}
+.chk{display:inline-flex;gap:6px;align-items:center;font-size:.9rem;cursor:pointer}
+.chk.r input{accent-color:var(--rh)}
+.chk.l input{accent-color:var(--lh)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px}
+.sw.r{background:var(--rh)}.sw.l{background:var(--lh)}
+.kbwrap{margin-top:10px;border-radius:8px;overflow:hidden;background:var(--kbk)}
+.kb{display:block;width:100%;height:auto;max-height:120px}
+.kb .w{fill:var(--kw);stroke:#8d93a0;stroke-width:.6}
+.kb .b{fill:var(--kbk);stroke:#000;stroke-width:.4}
+.kb .w.ct{fill:color-mix(in srgb,var(--chord) 38%,var(--kw))}
+.kb .b.ct{fill:color-mix(in srgb,var(--chord) 60%,var(--kbk))}
+.ctbar{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:8px;font-size:.88rem}
+#ctName{font-weight:600;color:var(--chord);min-height:1.4em}
+.kb .w.r,.kb .b.r{fill:var(--rh)}
+.kb .w.l,.kb .b.l{fill:var(--lh)}
+.kb .w.r.l,.kb .b.r.l{fill:#7a5bd1}
+</style>
+<details class="hint"><summary>Cara memakai audio dan YouTube</summary>
+<p>Dari audio, halaman menghitung chord dan tempo, lalu membuat aransemen piano sederhana: tangan kanan menahan chord, tangan kiri memainkan bass. Ini bukan nada asli lagunya. Klik sebuah chord untuk memperbaikinya. Jika tempo terbaca setengah atau dua kali lipat, pakai tombol koreksi tempo.</p>
+<p>Untuk YouTube, buka videonya di tab lain. Pilih mode: "Play along" (suara tab tetap terdengar) atau "Senyap" (suara tab dimatikan, chord tetap dihitung). Tekan "Rekam tab YouTube", pilih tab itu, centang "Bagikan audio tab", dan putar videonya. Chord muncul langsung saat video berjalan. Setelah selesai, hasilnya dianalisis penuh lalu diputar ulang dari awal. Mode senyap hanya bekerja jika Anda memilih tab, bukan seluruh layar atau jendela. Perekaman tab hanya jalan di Chrome atau Edge desktop, dan tidak jalan di pratinjau di dalam claude.ai. Buka file HTML-nya langsung di Chrome atau pasang di situs Anda. Rekam hanya untuk latihan pribadi.</p>
+</details>
+<div class="pop" id="pop" role="dialog" aria-label="Ubah chord" hidden>
+  <select id="pRoot" aria-label="Nada dasar chord"></select>
+  <select id="pQ" aria-label="Jenis chord"><option value="">Mayor</option><option value="m">Minor</option><option value="7">7</option><option value="m7">m7</option></select>
+  <button class="btn" id="pOk" type="button">Terapkan</button>
+  <button class="btn" id="pNo" type="button">Tutup</button>
+</div>
+<p class="status" id="status" role="status" aria-live="polite">Memuat lagu contoh…</p>
+
+<section class="player" aria-label="Pemutar">
+ <div class="card">
+  <div class="tr">
+    <button class="play" id="play" type="button" aria-label="Putar">▶</button>
+    <button class="stop" id="stop" type="button" aria-label="Berhenti">■</button>
+    <input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="Posisi lagu">
+    <span class="time" id="time">0:00 / 0:00</span>
+    <label class="chk">Kecepatan
+      <select id="speed" class="btn" style="padding:4px 8px">
+        <option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option>
+      </select>
+    </label>
+    <label class="chk r"><input type="checkbox" id="aR" checked><span class="sw r"></span>Tangan kanan</label>
+    <label class="chk l"><input type="checkbox" id="aL" checked><span class="sw l"></span>Tangan kiri</label>
+    <label class="chk"><input type="checkbox" id="aO" disabled>Audio asli</label>
+  </div>
+  <div class="ctbar"><label class="chk"><input type="checkbox" id="showCt" checked>Chord di keyboard</label><span id="ctName" aria-live="off"></span></div>
+  <div class="live" id="liveBox" hidden role="status"><span class="dot">● LIVE</span><span id="liveT">0:00</span><b id="liveChord">–</b><span id="liveTrail"></span><button class="btn" id="liveStop" type="button">Hentikan dan analisis</button><button class="btn" id="liveCancel" type="button">Batal</button></div>
+  <div class="kbwrap"><svg class="kb" id="kb" role="img" aria-label="Keyboard piano"></svg></div>
+ </div>
+</section>
+
+<section class="set" aria-label="Pengaturan">
+<style>
+.set{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:6px 2px 14px;font-size:.9rem}
+.set label{display:inline-flex;gap:8px;align-items:center;color:var(--mute)}
+.set select{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:4px 8px}
+.stepper{display:inline-flex;align-items:center;gap:6px}
+.stepper button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;line-height:1}
+.stepper output{min-width:2.4em;text-align:center;font:600 .9rem var(--font-n);color:var(--ink)}
+.yt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.yt input{flex:1 1 260px;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid var(--line,#8884);background:transparent;color:inherit;font:inherit}
+.ytmsg{flex:1 0 100%;font-size:.85rem;color:var(--mute)}
+.live{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--lh) 14%,transparent)}
+.live .dot{color:var(--lh);font-weight:600;font-size:.85rem}
+#liveT{font:500 .85rem var(--font-n);color:var(--mute)}
+#liveChord{font:700 1.5rem var(--font-b);color:var(--chord);min-width:3.6ch}
+#liveTrail{color:var(--mute);font-size:.85rem;flex:1 1 160px}
+.live .btn{padding:4px 10px;font-size:.85rem}
+select.btn{padding:8px 10px}
+.prac{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:0 2px 12px;font-size:.9rem}
+.prac input[type=number]{width:4.2em;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:4px 6px}
+.prac .btn{padding:4px 10px;font-size:.85rem}
+.prac .rng{display:inline-flex;gap:6px;align-items:center;color:var(--mute)}
+.m.loop{box-shadow:inset 0 3px 0 var(--lh)}
+.trkbox{margin:0 0 12px;font-size:.88rem}
+.trkbox summary{cursor:pointer;font-weight:500}
+.trkrow{display:grid;grid-template-columns:minmax(120px,1.2fr) minmax(120px,1fr) minmax(150px,1fr);gap:8px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line)}
+.trkrow .tm{color:var(--mute);font-family:var(--font-n);font-size:.8rem}
+.trkrow select{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:4px 6px}
+@media (max-width:620px){.trkrow{grid-template-columns:1fr}}
+.info{margin-left:auto;font:500 .85rem var(--font-n);color:var(--ink)}
+.diff{flex-basis:100%;text-align:right;font-size:.82rem;color:var(--mute);margin-top:-6px}
+</style>
+<label>Tingkat
+  <select id="level"><option value="0">Mahir (asli)</option><option value="1">Menengah (lebih mudah)</option><option value="2">Pemula (paling mudah)</option></select>
+</label>
+<label>Transpose
+  <span class="stepper"><button type="button" id="trM" aria-label="Turun setengah nada">−</button><output id="trV">0</output><button type="button" id="trP" aria-label="Naik setengah nada">+</button></span>
+</label>
+<label>Do dasar (1 =)
+  <select id="tonic"></select>
+</label>
+<label>Chord
+  <select id="cmode"><option value="name">Nama (C, Am)</option><option value="num">Angka (1, 6m)</option></select>
+</label>
+<label>Pisah tangan di
+  <select id="split">
+    <option value="55">G3</option><option value="57">A3</option><option value="60" selected>C4 (tengah)</option><option value="62">D4</option><option value="64">E4</option><option value="67">G4</option>
+  </select>
+</label>
+<span class="stepper" id="tempoBox" hidden>Koreksi tempo
+  <button type="button" id="tpH" title="Tempo jadi setengah" aria-label="Tempo jadi setengah">÷2</button>
+  <button type="button" id="tpD" title="Tempo jadi dua kali lipat" aria-label="Tempo jadi dua kali lipat">×2</button>
+</span>
+<span class="info" id="info"></span>
+<span class="diff" id="diff" aria-live="polite"></span>
+</section>
+
+<section class="prac" aria-label="Latihan">
+  <label class="chk"><input type="checkbox" id="loopOn">Ulang birama</label>
+  <span class="rng"><input type="number" id="loopA" min="1" value="1" aria-label="Birama awal"> sampai <input type="number" id="loopB" min="1" value="4" aria-label="Birama akhir"></span>
+  <button class="btn" id="setA" type="button">Awal = birama sekarang</button>
+  <button class="btn" id="setB" type="button">Akhir = birama sekarang</button>
+  <label class="chk"><input type="checkbox" id="metro">Metronom</label>
+  <label class="chk"><input type="checkbox" id="countin">Hitungan masuk</label>
+</section>
+<details class="trkbox" id="trkBox" hidden><summary>Track MIDI dan pembagian tangan</summary><div id="trkList"></div></details>
+
+<section aria-label="Notasi">
+<style>
+#score{display:flex;flex-wrap:wrap;row-gap:14px;padding:14px 0 6px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.m{flex:1 1 280px;min-width:0;padding:4px 8px 6px;border-left:1.5px solid var(--ink);position:relative;cursor:pointer;scroll-margin-top:290px;scroll-margin-bottom:30px;border-radius:2px}
+.m.cur{background:color-mix(in srgb,var(--rh) 7%,transparent)}
+.mn{position:absolute;left:5px;top:-11px;font:500 .62rem var(--font-n);color:var(--mute);background:var(--panel);padding:0 3px}
+.row{display:grid;grid-template-columns:repeat(var(--s),minmax(0,1fr));align-items:center;min-height:1.6em}
+.row.ch{min-height:1.5em;margin-bottom:2px}
+.row.rh{border-bottom:1px dashed var(--line);padding-bottom:5px;margin-bottom:5px;align-items:end}
+.row.lh{align-items:start}
+.cl{font:600 .92rem var(--font-b);color:var(--chord);white-space:nowrap;padding-left:1px}
+.cl.ed{cursor:pointer;border-radius:4px}
+.cl.ed:hover{background:color-mix(in srgb,var(--chord) 16%,transparent);text-decoration:underline dotted}
+.ev{display:flex;font:600 1.05rem var(--font-n);border-radius:4px;color:var(--c);min-width:0}
+.ev.r{--c:var(--rh)}.ev.l{--c:var(--lh)}
+.ev.on{background:color-mix(in srgb,var(--c) 20%,transparent)}
+.ev.rest{--c:var(--mute);font-weight:500;opacity:.75}
+.num{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.dash{align-self:center;color:var(--c);text-align:left;font-weight:500}
+.nt{position:relative;display:block;line-height:1.7;padding:0 1px}
+.acc{font-size:.62em;vertical-align:.45em;margin-right:1px}
+.up1::before,.up2::before{content:"•";position:absolute;top:-.12em;left:50%;transform:translateX(-50%);font-size:.55em;line-height:1}
+.up2::before{content:"••";letter-spacing:-.1em}
+.dn1::after,.dn2::after{content:"•";position:absolute;bottom:-.02em;left:50%;transform:translateX(-50%);font-size:.55em;line-height:1}
+.dn2::after{content:"••";letter-spacing:-.1em}
+.ul1,.ul2{border-bottom:2px solid var(--c);margin-right:2px}
+.ul2{box-shadow:0 3px 0 -0px var(--c);padding-bottom:0;margin-bottom:3px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 2px 0;font-size:.82rem;color:var(--mute)}
+.leg b{font-family:var(--font-n);color:var(--ink)}
+</style>
+<div id="score"></div>
+<p class="leg" id="legend">
+  <span><span class="sw r"></span> Tangan kanan</span>
+  <span><span class="sw l"></span> Tangan kiri</span>
+  <span style="color:var(--chord)">■ Chord</span>
+  <span><b>5̇</b> titik atas = oktaf lebih tinggi, titik bawah = lebih rendah</span>
+  <span><b>1 –</b> tanda – = nada ditahan satu ketuk</span>
+  <span><b>1̲</b> garis bawah = nada lebih pendek dari satu ketuk</span>
+  <span><b>0</b> = diam</span>
+</p>
+</section>
+
+<footer>
+<style>
+footer{margin-top:22px;color:var(--mute);font-size:.85rem;max-width:80ch}
+footer h2{font:600 .95rem var(--font-b);color:var(--ink);margin:0 0 4px}
+footer ul{margin:0;padding-left:1.1em}
+</style>
+<h2>Catatan prototipe</h2>
+<ul>
+  <li>Lagu contoh dibuat sebagai data contoh untuk menguji tampilan.</li>
+  <li>Tingkat kesulitan dari MIDI: Menengah memakai maksimal dua nada per tangan, membuang nada hias 1/16, dan meringankan tangan kiri. Pemula memakai melodi satu nada per ketuk dan satu nada bass per setengah birama. Persentasenya dihitung dari jumlah nada yang tersisa. Chord tidak berubah, kecuali di Pemula yang menyederhanakan nama chord menjadi mayor atau minor.</li>
+  <li>Nada dibulatkan ke grid per 1/16 ketuk. File MIDI hasil rekaman manual, triol, atau swing bisa terlihat kurang rapi.</li>
+  <li>Chord dihitung dari semua nada yang berbunyi per setengah birama, jadi bisa berbeda dari chord asli lagunya.</li>
+  <li>Dari audio, yang dihitung hanya chord (mayor, minor, 7, m7), tempo tetap, dan birama 4/4. Melodi aslinya belum diambil. Lagu dengan tempo berubah atau chord rumit akan banyak salah, jadi koreksi manual diperlukan.</li>
+</ul>
+</footer>
+</div>
+
+<script>
+/* ---------- audio analysis engine: chromagram, tempo, beat grid, chord decoding ---------- */
+const AE = (() => {
+  const SR = 11025, N = 4096, HOP = 512, FR = SR / HOP;
+  const QUAL = [
+    { q: '',  n: [0,4,7],    w: [1,.9,.85],    pen: 0 },
+    { q: 'm', n: [0,3,7],    w: [1,.9,.85],    pen: 0 },
+    { q: '7', n: [0,4,7,10], w: [1,.9,.85,.6], pen: .07 },
+    { q: 'm7',n: [0,3,7,10], w: [1,.9,.85,.6], pen: .07 }
+  ];
+  const NS = QUAL.length * 12;
+
+  function makeFFT(n) {
+    const lv = Math.log2(n), rev = new Uint32Array(n), cs = new Float64Array(n / 2), sn = new Float64Array(n / 2);
+    for (let i = 0; i < n; i++) rev[i] = (rev[i >> 1] >> 1) | ((i & 1) << (lv - 1));
+    for (let i = 0; i < n / 2; i++) { cs[i] = Math.cos(2 * Math.PI * i / n); sn[i] = Math.sin(2 * Math.PI * i / n); }
+    return (re, im) => {
+      for (let i = 0; i < n; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+      for (let size = 2; size <= n; size <<= 1) {
+        const half = size >> 1, step = n / size;
+        for (let i = 0; i < n; i += size) for (let j = i, k = 0; j < i + half; j++, k += step) {
+          const l = j + half, tr = re[l] * cs[k] + im[l] * sn[k], ti = -re[l] * sn[k] + im[l] * cs[k];
+          re[l] = re[j] - tr; im[l] = im[j] - ti; re[j] += tr; im[j] += ti;
+        }
+      }
+    };
+  }
+  const tick = () => new Promise(r => setTimeout(r, 0));
+
+  async function features(x, prog) {
+    const nF = Math.floor((x.length - N) / HOP) + 1;
+    if (nF < 60) throw new Error('Audio terlalu pendek. Gunakan minimal sekitar 10 detik.');
+    const chroma = new Float32Array(nF * 12), bass = new Float32Array(nF * 12), flux = new Float32Array(nF);
+    const win = new Float64Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1));
+    const fft = makeFFT(N), re = new Float64Array(N), im = new Float64Array(N), mag = new Float64Array(N / 2 + 2), prev = new Float32Array(N / 2 + 2);
+    const df = SR / N, kLo = Math.ceil(60 / df), kHi = Math.floor(1700 / df), bLo = Math.ceil(40 / df), bHi = Math.floor(260 / df), fHi = Math.floor(4000 / df);
+    for (let f = 0; f < nF; f++) {
+      const o = f * HOP;
+      for (let i = 0; i < N; i++) { re[i] = x[o + i] * win[i]; im[i] = 0; }
+      fft(re, im);
+      let bandMax = 0, bassMax = 0;
+      for (let k = 1; k <= N / 2; k++) {
+        const m = Math.sqrt(re[k] * re[k] + im[k] * im[k]); mag[k] = m;
+        if (k >= kLo && k <= kHi && m > bandMax) bandMax = m;
+        if (k >= bLo && k <= bHi && m > bassMax) bassMax = m;
+      }
+      let fl = 0;
+      for (let k = 1; k <= fHi; k++) { const lm = Math.log(1 + mag[k]); const d = lm - prev[k]; if (d > 0) fl += d; prev[k] = lm; }
+      flux[f] = fl;
+      if (bandMax > 1e-3) {
+        const base = f * 12, thr = 0.08 * bandMax, thrB = 0.2 * bassMax;
+        for (let k = bLo; k <= kHi; k++) {
+          const b = mag[k];
+          if (!(b > mag[k - 1] && b >= mag[k + 1])) continue;
+          const a = mag[k - 1], c = mag[k + 1], den = a - 2 * b + c, d = den < 0 ? 0.5 * (a - c) / den : 0;
+          const fq = (k + d) * df, midi = 69 + 12 * Math.log2(fq / 440), r = Math.round(midi), v = Math.sqrt(b) * (1 - Math.abs(midi - r));
+          const pc = ((r % 12) + 12) % 12;
+          if (fq >= 60 && b > thr) chroma[base + pc] += v;
+          if (fq <= 260 && b > thrB) bass[base + pc] += v;
+        }
+        let s = 0, sb = 0;
+        for (let i = 0; i < 12; i++) { s += chroma[base + i] ** 2; sb += bass[base + i]; }
+        s = Math.sqrt(s) || 1; sb = sb || 1;
+        for (let i = 0; i < 12; i++) { chroma[base + i] /= s; bass[base + i] /= sb; }
+      }
+      if (f % 80 === 0) { if (prog) prog(f / nF); await tick(); }
+    }
+    // onset envelope
+    const w = Math.round(FR), pre = new Float64Array(nF + 1);
+    for (let i = 0; i < nF; i++) pre[i + 1] = pre[i] + flux[i];
+    const e = new Float32Array(nF);
+    for (let i = 0; i < nF; i++) { const a = Math.max(0, i - w), b = Math.min(nF, i + w + 1); e[i] = Math.max(0, flux[i] - (pre[b] - pre[a]) / (b - a)); }
+    const es = new Float32Array(nF);
+    for (let i = 0; i < nF; i++) es[i] = 0.25 * (e[Math.max(0, i - 1)] + e[Math.min(nF - 1, i + 1)]) + 0.5 * e[i];
+    return { nF, chroma, bass, e: es };
+  }
+
+  function tempo(e) {
+    const n = e.length, maxLag = Math.ceil(FR * 4.2), ac = new Float64Array(maxLag + 2);
+    for (let l = 0; l <= maxLag; l++) { let s = 0; for (let t = 0; t + l < n; t++) s += e[t] * e[t + l]; ac[l] = s / (n - l); }
+    const f = lag => { const i = Math.floor(lag), fr = lag - i; return i + 1 < ac.length ? ac[i] * (1 - fr) + ac[i + 1] * fr : 0; };
+    const score = bpm => {
+      const P = 60 * FR / bpm, s = f(P) + 0.5 * f(2 * P) + 0.25 * f(4 * P);
+      const prior = Math.exp(-0.5 * (Math.log2(bpm / 105) / 0.65) ** 2);
+      return s * (0.35 + 0.65 * prior);
+    };
+    let best = 100, bs = -1;
+    for (let b = 60; b <= 190; b += 0.5) { const s = score(b); if (s > bs) { bs = s; best = b; } }
+    let b2 = best; bs = -1;
+    for (let b = best - 1; b <= best + 1; b += 0.05) { const s = score(b); if (s > bs) { bs = s; b2 = b; } }
+    return 60 * FR / b2;
+  }
+
+  function phase(e, P) {
+    const n = e.length; let best = 0, bs = -1;
+    for (let ph = 0; ph < P; ph += 0.25) {
+      let s = 0, c = 0;
+      for (let pos = ph; pos < n - 1; pos += P) { const i = Math.floor(pos), fr = pos - i; s += e[i] * (1 - fr) + e[i + 1] * fr; c++; }
+      s /= c || 1; if (s > bs) { bs = s; best = ph; }
+    }
+    return best;
+  }
+
+  function decode(emis, nb, startBar) {
+    const bp = new Uint8Array(nb * NS); let prev = new Float64Array(NS), cur = new Float64Array(NS);
+    for (let s = 0; s < NS; s++) prev[s] = emis[s];
+    for (let b = 1; b < nb; b++) {
+      let mn = Infinity, am = 0; for (let s = 0; s < NS; s++) if (prev[s] < mn) { mn = prev[s]; am = s; }
+      const lam = startBar < 0 ? 0.22 : ((b - startBar) % 4 === 0 ? 0.10 : 0.34);
+      for (let s = 0; s < NS; s++) {
+        const stay = prev[s], sw = mn + lam;
+        if (stay <= sw) { cur[s] = stay + emis[b * NS + s]; bp[b * NS + s] = s; } else { cur[s] = sw + emis[b * NS + s]; bp[b * NS + s] = am; }
+      }
+      const t = prev; prev = cur; cur = t;
+    }
+    let mn = Infinity, am = 0; for (let s = 0; s < NS; s++) if (prev[s] < mn) { mn = prev[s]; am = s; }
+    const path = new Uint8Array(nb); path[nb - 1] = am;
+    for (let b = nb - 1; b > 0; b--) path[b - 1] = bp[b * NS + path[b]];
+    return path;
+  }
+
+  function beatPass(F, P) {
+    let ph = phase(F.e, P);
+    if (ph - 0.05 * P >= 1.2) ph -= P;
+    const nb = Math.floor((F.nF - 1 - ph) / P);
+    if (nb < 8) throw new Error('Tidak cukup ketukan terdeteksi. Coba bagian lagu yang lebih panjang.');
+    const ch = new Float32Array(nb * 12), bs = new Float32Array(nb * 12);
+    for (let b = 0; b < nb; b++) {
+      let a = Math.round(ph + (b + 0.2) * P), z = Math.round(ph + (b + 0.95) * P); a = Math.max(0, Math.min(a, F.nF - 1)); z = Math.max(z, a + 1); z = Math.min(z, F.nF);
+      let s = 0;
+      for (let f = a; f < z; f++) for (let i = 0; i < 12; i++) { ch[b * 12 + i] += F.chroma[f * 12 + i]; bs[b * 12 + i] += F.bass[f * 12 + i]; }
+      for (let i = 0; i < 12; i++) s += ch[b * 12 + i] ** 2;
+      s = Math.sqrt(s) || 1; let sb = 0; for (let i = 0; i < 12; i++) sb += bs[b * 12 + i]; sb = sb || 1;
+      for (let i = 0; i < 12; i++) { ch[b * 12 + i] /= s; bs[b * 12 + i] /= sb; }
+    }
+    const emis = new Float32Array(nb * NS);
+    for (let b = 0; b < nb; b++) for (let qi = 0; qi < QUAL.length; qi++) {
+      const Q = QUAL[qi], nrm = Math.sqrt(Q.w.reduce((a, v) => a + v * v, 0));
+      for (let r = 0; r < 12; r++) {
+        let d = 0; for (let j = 0; j < Q.n.length; j++) d += Q.w[j] * ch[b * 12 + (r + Q.n[j]) % 12];
+        emis[b * NS + qi * 12 + r] = -(d / nrm - Q.pen + 0.2 * bs[b * 12 + r]);
+      }
+    }
+    const p1 = decode(emis, nb, -1), cnt = [0, 0, 0, 0];
+    for (let b = 1; b < nb; b++) if (p1[b] !== p1[b - 1]) cnt[b % 4]++;
+    let k = 0; for (let i = 1; i < 4; i++) if (cnt[i] > cnt[k]) k = i;
+    const path = decode(emis, nb, k), segs = [];
+    for (let b = k; b < nb; b++) {
+      const s = path[b], last = segs[segs.length - 1];
+      if (last && last.s === s) last.len++; else segs.push({ b: b - k, len: 1, s });
+    }
+    const out = segs.map(g => ({ b: g.b, len: g.len, root: g.s % 12, q: QUAL[Math.floor(g.s / 12)].q }));
+    const total = Math.ceil((nb - k) / 4) * 4;
+    if (out.length) out[out.length - 1].len += total - (nb - k);
+    const beatSec = P * HOP / SR;
+    return { segs: out, beats: total, bpm: 60 / beatSec, t0: ((ph + k * P) * HOP + N / 2) / SR, P, downbeat: k };
+  }
+
+  function bestChord(ch, bs) {
+    let best = { root: 0, q: '', score: -9 };
+    for (const Q of QUAL) {
+      const nrm = Math.sqrt(Q.w.reduce((a, v) => a + v * v, 0));
+      for (let r = 0; r < 12; r++) {
+        let d = 0; for (let j = 0; j < Q.n.length; j++) d += Q.w[j] * ch[(r + Q.n[j]) % 12];
+        const sc = d / nrm - Q.pen + 0.2 * bs[r];
+        if (sc > best.score) best = { root: r, q: Q.q, score: sc };
+      }
+    }
+    return best;
+  }
+  async function analyze(x, prog) {
+    const F = await features(x, prog);
+    const P = tempo(F.e);
+    const R = beatPass(F, P);
+    const hist = new Array(12).fill(0);
+    for (let f = 0; f < F.nF; f++) for (let i = 0; i < 12; i++) hist[i] += F.chroma[f * 12 + i];
+    R.hist = hist; R.feat = F; R.P0 = P;
+    return R;
+  }
+  function retempo(R, factor) {
+    const P = R.P * factor;
+    if (P < FR * 60 / 220 || P > FR * 60 / 40) throw new Error('Tempo di luar jangkauan.');
+    const n = beatPass(R.feat, P); n.hist = R.hist; n.feat = R.feat; n.P0 = R.P0; return n;
+  }
+  return { analyze, retempo, bestChord, SR };
+})();
+
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const NS = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const NF = ['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+const DIG = [1,1,2,3,3,4,4,5,6,6,7,7];
+const ACC = ['','♯','','♭','','','♯','','♭','','♭',''];
+const DEG = ['1','♯1','2','♭3','3','4','♯4','5','♭6','6','♭7','7'];
+const SUF = {'':'','m':'m','dim':'dim','aug':'aug','sus4':'sus4','sus2':'sus2','7':'7','maj7':'maj7','m7':'m7','m7b5':'m7♭5'};
+const TPL = [
+  {q:'',n:[0,4,7],pen:0},{q:'m',n:[0,3,7],pen:0},{q:'dim',n:[0,3,6],pen:.05},{q:'aug',n:[0,4,8],pen:.06},
+  {q:'sus4',n:[0,5,7],pen:.05},{q:'sus2',n:[0,2,7],pen:.06},
+  {q:'7',n:[0,4,7,10],pen:.14},{q:'maj7',n:[0,4,7,11],pen:.14},{q:'m7',n:[0,3,7,10],pen:.14},{q:'m7b5',n:[0,3,6,10],pen:.15}
+];
+const DIA = {'':[0,5,7],'m':[2,4,9],'dim':[11],'7':[7],'maj7':[0,5],'m7':[2,4,9],'m7b5':[11]};
+const KMAJ = [6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+const KMIN = [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+const MAX_MEASURES = 400;
+
+/* ---------- state ---------- */
+const S = { raw:null, level:0, ratio:1, transpose:0, tonicOverride:null, split:60, cmode:'name',
+  nts:[], evs:[], evEls:[], mSec:[], total:0, spm:16, unit:4, base:60, tonic:0,
+  pos:0, playing:false, from:0, t0:0, idx:0, speed:1, bus:null, raf:0, lastM:-1 };
+const AU = { ctx:null, master:null };
+
+/* ---------- MIDI parser ---------- */
+function parseMidi(buf){
+  const d = new DataView(buf); let p = 0;
+  const str = n => { let s=''; for(let i=0;i<n;i++) s+=String.fromCharCode(d.getUint8(p+i)); p+=n; return s; };
+  const vlq = () => { let v=0, c; do { c=d.getUint8(p++); v=(v<<7)|(c&127); } while(c&128); return v; };
+  if(d.byteLength<14 || str(4)!=='MThd') throw new Error('File ini bukan MIDI. Pilih file berekstensi .mid atau .midi.');
+  const hl = d.getUint32(p); p+=4;
+  const nt = d.getUint16(p+2), div = d.getUint16(p+4); p += hl;
+  if(div & 0x8000) throw new Error('MIDI dengan format waktu SMPTE belum didukung.');
+  const notes=[], tempos=[], names={}; let num=4, den=4, gotTs=false;
+  for(let t=0;t<nt;t++){
+    if(p+8>d.byteLength) break;
+    const id=str(4), len=d.getUint32(p); p+=4;
+    const end=Math.min(p+len,d.byteLength);
+    if(id!=='MTrk'){ p=end; continue; }
+    let tick=0, run=0; const on=new Map();
+    while(p<end){
+      tick += vlq();
+      let st=d.getUint8(p);
+      if(st<0x80){ st=run; } else { p++; if(st<0xF0) run=st; }
+      if(st===0xFF){
+        const type=d.getUint8(p++), l=vlq();
+        if(type===0x51 && l===3) tempos.push({tick,us:(d.getUint8(p)<<16)|(d.getUint8(p+1)<<8)|d.getUint8(p+2)});
+        else if(type===0x58 && l>=2 && !gotTs){ num=d.getUint8(p)||4; den=1<<d.getUint8(p+1); gotTs=true; }
+        else if(type===0x03){ let s=''; for(let i=0;i<l;i++) s+=String.fromCharCode(d.getUint8(p+i)); names[t]=s.replace(/[^\x20-\x7e]/g,'').trim(); }
+        p+=l;
+      } else if(st===0xF0 || st===0xF7){ p+=vlq(); }
+      else {
+        const hi=st&0xF0, ch=st&15, a=d.getUint8(p++);
+        const b=(hi===0xC0||hi===0xD0)?0:d.getUint8(p++);
+        const k=ch*128+a;
+        if(hi===0x90 && b>0){ if(!on.has(k)) on.set(k,[]); on.get(k).push({tick,v:b}); }
+        else if(hi===0x80 || (hi===0x90 && b===0)){
+          const q=on.get(k);
+          if(q && q.length){ const o=q.shift(); if(ch!==9) notes.push({s:o.tick,e:Math.max(tick,o.tick+1),p:a,v:o.v,t}); }
+        }
+      }
+    }
+    for(const [k,q] of on) for(const o of q){ if(Math.floor(k/128)!==9) notes.push({s:o.tick,e:Math.max(tick,o.tick+1),p:k%128,v:o.v,t}); }
+    p=end;
+  }
+  if(!notes.length) throw new Error('Tidak ada nada piano yang ditemukan di file ini.');
+  notes.sort((x,y)=>x.s-y.s||x.p-y.p);
+  tempos.sort((x,y)=>x.tick-y.tick);
+  return { ppq:div, notes, tempos, num, den, names };
+}
+
+function makeT2S(tempos, ppq){
+  const seg=[{tick:0,sec:0,us:500000}];
+  for(const t of tempos){
+    const l=seg[seg.length-1];
+    if(t.tick===l.tick) l.us=t.us;
+    else seg.push({tick:t.tick,sec:l.sec+(t.tick-l.tick)/ppq*l.us/1e6,us:t.us});
+  }
+  return tick => { let i=seg.length-1; while(i>0 && seg[i].tick>tick) i--; const g=seg[i]; return g.sec+(tick-g.tick)/ppq*g.us/1e6; };
+}
+
+/* ---------- demo song (data, no file) ---------- */
+function demoSong(){
+  const ppq=480, st=ppq/4, notes=[];
+  const prog=[0,7,9,5,0,7,5,0];
+  const mel=[
+    [[[64],4],[[67],2],[[69],2],[[67],4],[[64],4]],
+    [[[62],4],[[67],4],[[71],4],[[67],4]],
+    [[[69],6],[[67],2],[[64],4],[[60],4]],
+    [[[65],4],[[69],4],[[72],8]],
+    [[[72,76],4],[[71],2],[[72],2],[[67],4],[[64],4]],
+    [[[74],4],[[71],4],[[67],4],[[62],4]],
+    [[[69],4],[[65],4],[[69],4],[[72],4]],
+    [[[60,64,67],16]]
+  ];
+  prog.forEach((r,m)=>{
+    let s=m*16;
+    for(const [ps,len] of mel[m]){ for(const p of ps) notes.push({s:s*st,e:(s+len)*st,p,v:84}); s+=len; }
+    if(m<7){ [0,7,12,7,0,7,12,7].forEach((o,i)=>notes.push({s:(m*16+i*2)*st,e:(m*16+i*2+2)*st-8,p:36+r+o,v:70})); }
+    else { notes.push({s:m*16*st,e:(m*16+16)*st,p:36,v:70},{s:m*16*st,e:(m*16+16)*st,p:48,v:70}); }
+  });
+  notes.sort((x,y)=>x.s-y.s||x.p-y.p);
+  return { ppq, notes, tempos:[{tick:0,us:666667}], num:4, den:4, name:'Lagu contoh C–G–Am–F' };
+}
+
+/* ---------- analysis ---------- */
+function detectKey(notes){
+  const h=new Array(12).fill(0);
+  for(const n of notes) h[n.p%12]+=(n.e-n.s);
+  return keyFromHist(h);
+}
+function keyFromHist(h){
+  const corr=(a,b)=>{ const ma=a.reduce((x,y)=>x+y)/12, mb=b.reduce((x,y)=>x+y)/12; let nu=0,da=0,db=0; for(let i=0;i<12;i++){ nu+=(a[i]-ma)*(b[i]-mb); da+=(a[i]-ma)**2; db+=(b[i]-mb)**2; } return nu/Math.sqrt(da*db||1); };
+  let best={tonic:0,mode:'major',sc:-2};
+  for(let t=0;t<12;t++){
+    const rot=i=>h[(i+t)%12];
+    const hr=Array.from({length:12},(_,i)=>rot(i));
+    const a=corr(hr,KMAJ), b=corr(hr,KMIN);
+    if(a>best.sc) best={tonic:t,mode:'major',sc:a};
+    if(b>best.sc) best={tonic:t,mode:'minor',sc:b};
+  }
+  best.angka = best.mode==='major' ? best.tonic : (best.tonic+3)%12;
+  return best;
+}
+
+function detectChord(w, bass){
+  const tot=w.reduce((a,b)=>a+b,0); if(tot<=0) return null;
+  if(w.filter(x=>x>=0.06*tot).length<2) return null;
+  let best=null, bs=-1e9;
+  for(let r=0;r<12;r++) for(const t of TPL){
+    let inside=0, miss=0;
+    for(const i of t.n){ const pc=(r+i)%12; inside+=w[pc]; if(w[pc]<0.06*tot) miss++; }
+    if(t.n.length===4 && w[(r+t.n[3])%12]<0.15*tot) continue;
+    const dia=(DIA[t.q]||[]).includes(((r-S.tonic)%12+12)%12) ? 0.1 : 0;
+    const sc=inside/tot-0.8*(tot-inside)/tot-0.18*miss-t.pen+dia+(bass===r?0.12:0)+(w[r]>0?0.04:0);
+    if(sc>bs){ bs=sc; best={root:r,q:t.q}; }
+  }
+  return bs>0.25 ? best : null;
+}
+
+function chordsFromSegs(m,spm,sh){
+  const a=m*spm, b=a+spm, lab=[];
+  S.raw.segs.forEach((g,gi)=>{
+    const x0=Math.max(a,g.b*4), x1=Math.min(b,(g.b+g.len)*4);
+    if(x1>x0) lab.push({col:x0-a,span:x1-x0,c:{root:(g.root+sh)%12,q:g.q},gi});
+  });
+  return lab;
+}
+function simplify(items,lv,spm,winSteps,st,t2s){
+  if(lv!==1) return simp(items,lv,{},spm,winSteps,st,t2s);
+  let out=null;
+  for(let k=1;k<=4;k++){
+    out=simp(items,1,{cap:k>=1,orn:k>=2,l8:k>=3,l4:k>=4},spm,winSteps,st,t2s);
+    if(out.length<=0.8*items.length) break;
+  }
+  return out;
+}
+function simp(items,lv,f,spm,winSteps,st,t2s){
+  const out=[], total=items.reduce((a,n)=>Math.max(a,n.e),1);
+  const top2=ps=>{ for(let i=1;i<ps.length;i++){ const d=ps[0]-ps[i]; if(d>=3&&d<=12) return [ps[0],ps[i]]; } return [ps[0]]; };
+  const low2=ps=>{ const lo=ps[ps.length-1]; let best=null; for(const p of ps){ const d=p-lo; if(d>=3&&d<=12&&(best===null||Math.abs(d-7)<Math.abs(best-lo-7))) best=p; } return best===null?[lo]:[lo,best]; };
+  for(const h of ['r','l']){
+    const g=new Map();
+    for(const n of items) if(n.hand===h){ let o=g.get(n.s); if(!o){ o={s:n.s,e:n.e,ps:[],v:n.v}; g.set(n.s,o); } o.ps.push(n.p); o.e=Math.max(o.e,n.e); o.v=Math.max(o.v,n.v); }
+    let ev=[...g.values()].sort((a,b)=>a.s-b.s); ev.forEach(o=>o.ps.sort((a,b)=>b-a));
+    let res=[];
+    if(h==='r'){
+      if(lv===1){
+        res=ev.filter(o=>!(f.orn&&o.e-o.s<2&&o.s%2===1)).map(o=>({s:o.s,e:o.e,ps:f.cap?top2(o.ps):o.ps,v:o.v}));
+        for(let i=0;i+1<res.length;i++) if(res[i+1].s-res[i].e<=1&&res[i+1].s>res[i].e) res[i].e=res[i+1].s;
+      } else {
+        const beat=new Map();
+        for(const o of ev){ const k=Math.floor(o.s/4); if(!beat.has(k)) beat.set(k,o); }
+        res=[...beat.keys()].sort((a,b)=>a-b).map(k=>{ const o=beat.get(k); return {s:k*4,e:Math.max(k*4+4,o.e),ps:[o.ps[0]],v:o.v}; });
+      }
+    } else if(lv===1){
+      res=ev.filter(o=>f.l4?(o.s%4===0||o.e-o.s>=4):f.l8?o.s%2===0:true).map(o=>({s:o.s,e:o.e,ps:f.cap?low2(o.ps):o.ps,v:o.v}));
+      if(f.l8||f.l4) res.forEach((o,i)=>{ if(i+1<res.length&&res[i+1].s>o.e&&res[i+1].s-o.e<=2) o.e=res[i+1].s; });
+    } else {
+      for(let a=0;a<total;a+=winSteps){
+        const b=a+winSteps; let lo=999;
+        for(const n of items) if(n.hand==='l'&&n.s<b&&n.e>a&&n.p<lo) lo=n.p;
+        if(lo<999) res.push({s:a,e:b,ps:[lo],v:80});
+      }
+    }
+    res.sort((a,b)=>a.s-b.s);
+    res.forEach((o,i)=>{
+      const nx=i+1<res.length?res[i+1].s:Infinity, mEnd=(Math.floor(o.s/spm)+1)*spm;
+      o.e=Math.max(o.s+1,Math.min(o.e,nx,mEnd));
+      for(const p of o.ps) out.push({p,s:o.s,e:o.e,v:o.v,hand:h,sSec:t2s(o.s*st),eSec:t2s(o.e*st)});
+    });
+  }
+  out.sort((a,b)=>a.sSec-b.sSec||a.p-b.p);
+  return out;
+}
+const QI={'':[0,4,7],'m':[0,3,7],'7':[0,4,7,10],'m7':[0,3,7,10]};
+function arrange(segs,lv=0){
+  const ppq=480, notes=[];
+  for(const g of segs){
+    let b=g.b; const end=g.b+g.len;
+    while(b<end){
+      const e=Math.min(end,(Math.floor(b/4)+1)*4);
+      for(const i of (lv>=1?QI[g.q].slice(0,3):QI[g.q])) notes.push({s:b*ppq,e:e*ppq-12,p:60+g.root+i,v:72});
+      if(lv===0) for(let k=b*2;k<e*2;k++) notes.push({s:k*ppq/2,e:(k+1)*ppq/2-12,p:36+g.root+[0,7,12,7][k%4],v:64});
+      else if(lv===1) for(let k=b;k<e;k++) notes.push({s:k*ppq,e:(k+1)*ppq-12,p:36+g.root+(k%2?7:0),v:64});
+      else notes.push({s:b*ppq,e:e*ppq-12,p:36+g.root,v:70});
+      b=e;
+    }
+  }
+  notes.sort((x,y)=>x.s-y.s||x.p-y.p); return notes;
+}
+function analyze(){
+  const R=S.raw, st=R.ppq/4, sh=S.transpose, t2s=makeT2S(R.tempos,R.ppq);
+  const tonic = S.tonicOverride!=null ? S.tonicOverride : (R.key.angka+sh+120)%12;
+  S.tonic=tonic; S.base = tonic<=6 ? 60+tonic : 48+tonic;
+  S.flats=[1,3,5,6,8,10].includes(tonic);
+  const den=R.den, num=R.num;
+  S.spm=Math.max(4,Math.round(num*16/den)); S.unit=Math.max(1,16/den);
+  const winU = (den===8 && num%3===0) ? 3 : (num>=4 ? Math.floor(num/2) : num);
+  const winSteps=Math.max(S.unit,winU*S.unit);
+
+  const items=[];
+  for(const n of R.notes){
+    const p=n.p+sh; if(p<0||p>127) continue;
+    const s=Math.round(n.s/st); let e=Math.round(n.e/st); if(e<=s) e=s+1;
+    let hand=p>=S.split?'r':'l';
+    if(R.trackMap&&n.t!=null){ const tm=R.trackMap[n.t]; if(tm==='x') continue; if(tm==='r'||tm==='l') hand=tm; }
+    items.push({p,s,e,v:n.v,sSec:t2s(n.s),eSec:t2s(n.e),hand});
+  }
+  const spm=S.spm;
+  const shown=(S.level===0||R.segs)?items:simplify(items,S.level,spm,winSteps,st,t2s);
+  S.nts=shown;
+  S.ratio=R.segs?(shown.length/Math.max(1,arrange(R.segs,0).length)):(shown.length/Math.max(1,items.length));
+  S.total=items.reduce((a,n)=>Math.max(a,n.eSec),0);
+  const totalSteps=items.reduce((a,n)=>Math.max(a,n.e),1);
+  let nM=Math.max(1,Math.ceil(totalSteps/spm)); S.truncated=nM>MAX_MEASURES; nM=Math.min(nM,MAX_MEASURES);
+  S.nM=nM;
+  S.mSec=Array.from({length:nM},(_,m)=>t2s(m*spm*st));
+
+  const byM=Array.from({length:nM},()=>[]), byC=Array.from({length:nM},()=>[]);
+  for(const n of shown){ const m=Math.floor(n.s/spm); if(m<nM) byM[m].push(n); }
+  for(const n of items){ const m=Math.floor(n.s/spm); if(m<nM) byC[m].push(n); }
+
+  const M=Array.from({length:nM},()=>({r:new Map(),l:new Map(),ch:[]}));
+  for(let m=0;m<nM;m++) for(const n of byM[m]){
+    const col=n.s-m*spm, mp=M[m][n.hand]; let ev=mp.get(col);
+    if(!ev){ ev={col,ps:[],e:n.e}; mp.set(col,ev); }
+    ev.ps.push(n.p); ev.e=Math.max(ev.e,n.e);
+  }
+  S.evs=[];
+  const out=[];
+  for(let m=0;m<nM;m++){
+    const rec={r:[],l:[],ch:[]};
+    for(const h of ['r','l']){
+      const arr=[...M[m][h].values()].sort((a,b)=>a.col-b.col);
+      let cur=0; const res=[];
+      arr.forEach((ev,i)=>{
+        const next=i+1<arr.length?arr[i+1].col:spm;
+        ev.span=Math.max(1,Math.min(ev.e-m*spm,next,spm)-ev.col);
+        ev.ps.sort((a,b)=>b-a);
+        if(ev.col>cur) res.push({rest:true,col:cur,span:ev.col-cur});
+        ev.hand=h; ev.i=S.evs.length;
+        ev.sSec=t2s((m*spm+ev.col)*st); ev.eSec=t2s((m*spm+ev.col+ev.span)*st);
+        S.evs.push(ev); res.push(ev); cur=ev.col+ev.span;
+      });
+      if(cur<spm) res.push({rest:true,col:cur,span:spm-cur});
+      rec[h]=res;
+    }
+    if(R.segs){ rec.ch=chordsFromSegs(m,spm,sh); out.push(rec); continue; }
+    // chords per window
+    const wins=[];
+    for(let ws=0;ws<spm;ws+=winSteps){
+      const we=Math.min(ws+winSteps,spm), a=m*spm+ws, b=m*spm+we;
+      const w=new Array(12).fill(0); let bass=999;
+      for(let mm=Math.max(0,m-2);mm<=m;mm++) for(const n of byC[mm]){
+        const ov=Math.min(n.e,b)-Math.max(n.s,a); if(ov<=0) continue;
+        w[n.p%12]+=ov; if(ov>=2 && n.p<bass) bass=n.p;
+      }
+      wins.push({ws,we,c:detectChord(w,bass===999?-1:bass%12)});
+    }
+    const lab=[]; let prev=null;
+    for(const wn of wins){
+      if(!wn.c){ prev=null; continue; }
+      if(prev && prev.c.root===wn.c.root && prev.c.q===wn.c.q){ prev.span=wn.we-prev.col; }
+      else { prev={col:wn.ws,span:wn.we-wn.ws,c:wn.c}; lab.push(prev); }
+    }
+    rec.ch=lab; out.push(rec);
+  }
+  S.M=out;
+  S.t2s=t2s; S.tpb=R.ppq*4/R.den;
+  S.ctl=[];
+  out.forEach((rc,m)=>rc.ch.forEach(c=>S.ctl.push({s:t2s((m*spm+c.col)*st),e:t2s((m*spm+c.col+c.span)*st),root:c.c.root,q:c.c.q})));
+  S.ctl.sort((a,b)=>a.s-b.s);
+  S.key=R.key;
+  S.bpm=Math.round(60e6/(R.tempos[0]?R.tempos[0].us:500000));
+}
+
+/* ---------- rendering ---------- */
+const CT={'':[0,4,7],'m':[0,3,7],'7':[0,4,7,10],'m7':[0,3,7,10],'maj7':[0,4,7,11],'dim':[0,3,6],'aug':[0,4,8],'sus4':[0,5,7],'sus2':[0,2,7],'m7b5':[0,3,6,10]};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pn=p=>NS[p%12]+(Math.floor(p/12)-1);
+function initTracks(raw){
+  const g=new Map();
+  for(const n of raw.notes){ if(n.t==null) continue; let o=g.get(n.t); if(!o){ o={i:n.t,count:0,lo:127,hi:0,sum:0}; g.set(n.t,o); } o.count++; o.lo=Math.min(o.lo,n.p); o.hi=Math.max(o.hi,n.p); o.sum+=n.p; }
+  raw.tracks=[...g.values()].sort((a,b)=>a.i-b.i).map(o=>({...o,avg:o.sum/o.count,name:(raw.names&&raw.names[o.i])||('Track '+(o.i+1))}));
+  raw.trackMap={};
+  if(raw.tracks.length===2){ const [x,y]=raw.tracks, hi=x.avg>=y.avg?x:y, lo=hi===x?y:x; raw.trackMap[hi.i]='r'; raw.trackMap[lo.i]='l'; }
+}
+function renderTracks(){
+  const R=S.raw, box=$('trkBox');
+  if(!R.tracks||R.tracks.length<2){ box.hidden=true; return; }
+  box.hidden=false;
+  const opts=[['auto','Otomatis (tinggi nada)'],['r','Tangan kanan'],['l','Tangan kiri'],['x','Sembunyikan']];
+  $('trkList').innerHTML=R.tracks.map(t=>`<div class="trkrow"><span>${esc(t.name)}</span><span class="tm">${t.count} nada · ${pn(t.lo)}–${pn(t.hi)}</span><select data-t="${t.i}" aria-label="Tangan untuk ${esc(t.name)}">${opts.map(([v,l])=>`<option value="${v}"${(R.trackMap[t.i]||'auto')===v?' selected':''}>${l}</option>`).join('')}</select></div>`).join('');
+}
+function measureAt(pos){
+  let m=0,a=0,b=S.mSec.length-1;
+  while(a<=b){ const mid=(a+b)>>1; if(S.mSec[mid]<=pos+1e-6){ m=mid; a=mid+1; } else b=mid-1; }
+  return m;
+}
+function loopRange(){
+  const A=Math.max(1,Math.min(+$('loopA').value||1,S.nM)), B=Math.max(A,Math.min(+$('loopB').value||A,S.nM));
+  return { A, B, a:S.mSec[A-1], b:B<S.nM?S.mSec[B]:S.total };
+}
+function updateLoopMarks(){
+  const on=$('loopOn').checked, r=loopRange();
+  (S.measEls||[]).forEach((el,i)=>el.classList.toggle('loop',on&&i>=r.A-1&&i<=r.B-1));
+}
+function beatIdxAt(sec){ let k=0; while(S.t2s(k*S.tpb)<sec-1e-6&&k<100000) k++; return k; }
+function beatDur(sec){ const k=Math.max(0,beatIdxAt(sec)-1); return Math.max(0.15,S.t2s((k+1)*S.tpb)-S.t2s(k*S.tpb)); }
+function click(t,accent){
+  const c=AU.ctx, o=c.createOscillator(), g=c.createGain();
+  o.type='square'; o.frequency.value=accent?1500:1000;
+  g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(accent?0.22:0.14,t+0.003); g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
+  o.connect(g); g.connect(S.bus); o.start(t); o.stop(t+0.07);
+}
+const SIMPLEQ={'7':'','m7':'m','maj7':'','dim':'m','aug':'','sus4':'','sus2':'','m7b5':'m'};
+function chordName(c){
+  const q=S.level===2&&c.q in SIMPLEQ?SIMPLEQ[c.q]:c.q;
+  if(S.cmode==='num') return DEG[(c.root-S.tonic+120)%12]+SUF[q];
+  return (S.flats?NF:NS)[c.root]+SUF[q];
+}
+function noteHTML(p){
+  const d=p-S.base, oc=Math.floor(d/12), iv=((d%12)+12)%12;
+  const cls = oc>0?' up'+Math.min(oc,2) : oc<0?' dn'+Math.min(-oc,2) : '';
+  const acc = ACC[iv] ? `<i class="acc">${ACC[iv]}</i>` : '';
+  return `<span class="nt${cls}">${acc}${DIG[iv]}</span>`;
+}
+function evHTML(ev){
+  const pos=`grid-column:${ev.col+1}/span ${ev.span}`, u=S.unit;
+  if(ev.rest) return ev.span>=2 ? `<div class="ev rest" style="${pos}"><div class="num"><span class="nt">0</span></div></div>` : '';
+  const stack=ev.ps.map(noteHTML).join('');
+  let inner;
+  if(ev.span<u){
+    inner=`<div class="num ${ev.span*2>=u?'ul1':'ul2'}" style="flex:1">${stack}</div>`;
+  } else {
+    inner=`<div class="num" style="flex:${u}">${stack}</div>`;
+    let rem=ev.span-u;
+    while(rem>=u){ inner+=`<div class="dash" style="flex:${u}">–</div>`; rem-=u; }
+    if(rem>0) inner+=`<div class="dash" style="flex:${rem}">${rem*2>=u?'·':''}</div>`;
+  }
+  return `<div class="ev ${ev.hand}" data-i="${ev.i}" style="${pos}">${inner}</div>`;
+}
+function render(){
+  let h='';
+  for(let m=0;m<S.nM;m++){
+    const r=S.M[m];
+    h+=`<div class="m" data-m="${m}" style="--s:${S.spm}"><span class="mn">${m+1}</span>`
+     + `<div class="row ch">${r.ch.map(c=>`<div class="cl${c.gi!=null?' ed':''}"${c.gi!=null?` data-gi="${c.gi}" role="button" tabindex="0" title="Klik untuk ubah chord"`:''} style="grid-column:${c.col+1}/span ${c.span}">${chordName(c.c)}</div>`).join('')}</div>`
+     + `<div class="row rh" aria-label="Tangan kanan">${r.r.map(evHTML).join('')}</div>`
+     + `<div class="row lh" aria-label="Tangan kiri">${r.l.map(evHTML).join('')}</div></div>`;
+  }
+  $('score').innerHTML=h;
+  S.evEls=[]; $('score').querySelectorAll('[data-i]').forEach(el=>{ S.evEls[+el.dataset.i]=el; });
+  S.evs.forEach(e=>{ e.on=false; });
+  S.measEls=[...$('score').querySelectorAll('.m')];
+  S.lastM=-1;
+}
+
+/* ---------- keyboard ---------- */
+let KEYS={};
+function buildKeyboard(){
+  const mn=S.nts.reduce((a,n)=>Math.min(a,n.p),127), mx=S.nts.reduce((a,n)=>Math.max(a,n.p),0);
+  let lo=Math.floor(mn/12)*12, hi=Math.ceil((mx+1)/12)*12;
+  while(hi-lo<36){ if(hi<108) hi+=12; else lo-=12; }
+  const isB=p=>[1,3,6,8,10].includes(p%12), W=22, H=110;
+  let wi=0; const wh=[], bl=[]; KEYS={};
+  for(let p=lo;p<=hi;p++){ if(isB(p)) bl.push([p,wi*W-7]); else { wh.push([p,wi*W]); wi++; } }
+  let svg=`viewBox="0 0 ${wi*W} ${H}"`, body='';
+  for(const [p,x] of wh) body+=`<rect class="k w" data-p="${p}" x="${x}" y="0" width="${W}" height="${H}" rx="2"/>`;
+  for(const [p,x] of bl) body+=`<rect class="k b" data-p="${p}" x="${x}" y="0" width="14" height="66" rx="2"/>`;
+  const kb=$('kb'); kb.setAttribute('viewBox',`0 0 ${wi*W} ${H}`); kb.innerHTML=body;
+  kb.querySelectorAll('.k').forEach(el=>{ KEYS[el.dataset.p]=el; });
+}
+
+/* ---------- paint (playhead state) ---------- */
+function fmt(s){ s=Math.max(0,s); return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'); }
+function curPos(){
+  if(!S.playing) return S.pos;
+  return S.from+Math.max(0,AU.ctx.currentTime-S.t0)*S.speed;
+}
+function paint(pos){
+  $('time').textContent=fmt(pos)+' / '+fmt(S.total);
+  $('seek').value=S.total?Math.min(1000,pos/S.total*1000):0;
+  const show = S.playing || pos>0.02;
+  const act={r:new Set(),l:new Set()};
+  if(show) for(const n of S.nts){ if(n.sSec>pos) break; if(n.eSec>pos) act[n.hand].add(n.p); }
+  let tones=null, ctText='';
+  if($('showCt').checked && S.ctl&&S.ctl.length){
+    let lo=0,hi=S.ctl.length-1,ix=-1;
+    while(lo<=hi){ const mid=(lo+hi)>>1; if(S.ctl[mid].s<=pos+1e-6){ ix=mid; lo=mid+1; } else hi=mid-1; }
+    const cc=ix>=0?S.ctl[ix]:null;
+    if(cc&&pos<cc.e){
+      const q=S.level===2&&cc.q in SIMPLEQ?SIMPLEQ[cc.q]:cc.q, iv=CT[q]||CT[''];
+      tones=new Set(iv.map(i=>(cc.root+i)%12));
+      ctText=chordName({root:cc.root,q:cc.q})+' · '+iv.map(i=>(S.flats?NF:NS)[(cc.root+i)%12]).join(' ');
+    }
+  }
+  $('ctName').textContent=ctText;
+  for(const k in KEYS){ const el=KEYS[k], p=+k; el.classList.toggle('r',act.r.has(p)); el.classList.toggle('l',act.l.has(p)); el.classList.toggle('ct',!!tones&&tones.has(p%12)); }
+  for(const ev of S.evs){
+    const on = show && ev.sSec<=pos && pos<ev.eSec;
+    if(on!==ev.on){ ev.on=on; S.evEls[ev.i]?.classList.toggle('on',on); }
+  }
+  let m=measureAt(pos);
+  if(!show) m=-1;
+  if(m!==S.lastM){
+    S.measEls[S.lastM]?.classList.remove('cur');
+    if(m>=0){ const el=S.measEls[m]; el?.classList.add('cur'); if(S.playing) el?.scrollIntoView({block:'nearest',behavior:'smooth'}); }
+    S.lastM=m;
+  }
+}
+
+/* ---------- audio ---------- */
+function ensureAudio(){
+  if(AU.ctx) return;
+  const C=window.AudioContext||window.webkitAudioContext; AU.ctx=new C();
+  AU.master=AU.ctx.createGain(); AU.master.gain.value=0.9;
+  const comp=AU.ctx.createDynamicsCompressor(); AU.master.connect(comp); comp.connect(AU.ctx.destination);
+}
+function voice(p,t,dur,vel){
+  const c=AU.ctx, f=440*Math.pow(2,(p-69)/12);
+  const g=c.createGain(), o1=c.createOscillator(), o2=c.createOscillator(), g2=c.createGain();
+  o1.type='triangle'; o1.frequency.value=f; o2.type='sine'; o2.frequency.value=f*2; g2.gain.value=0.25;
+  const pk=0.11*(0.35+0.65*vel/127);
+  g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(pk,t+0.008);
+  g.gain.exponentialRampToValueAtTime(pk*0.4,t+Math.min(0.5,dur));
+  const end=t+Math.max(dur,0.06);
+  g.gain.setTargetAtTime(0.0001,end,0.07);
+  o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(S.bus);
+  o1.start(t); o2.start(t); o1.stop(end+0.5); o2.stop(end+0.5);
+}
+function pump(){
+  if(!S.playing) return;
+  const c=AU.ctx, horizon=c.currentTime+0.35;
+  if($('metro').checked){
+    while(S.mk<100000){
+      const bt=S.t2s(S.mk*S.tpb); if(bt>S.total+1) break;
+      const t=S.t0+(bt-S.from)/S.speed; if(t>horizon) break;
+      if(t>=c.currentTime-0.05) click(Math.max(t,c.currentTime),S.mk%S.raw.num===0);
+      S.mk++;
+    }
+  }
+  while(S.idx<S.nts.length){
+    const n=S.nts[S.idx], t=S.t0+(n.sSec-S.from)/S.speed;
+    if(t>horizon) break;
+    S.idx++;
+    if(t<c.currentTime-0.05) continue;
+    if(n.hand==='r' ? !$('aR').checked : !$('aL').checked) continue;
+    voice(n.p,Math.max(t,c.currentTime),(n.eSec-n.sSec)/S.speed,n.v);
+  }
+}
+function loop(){
+  if(!S.playing) return;
+  pump();
+  const pos=curPos();
+  if($('loopOn').checked){ const r=loopRange(); if(pos>=r.b-0.005){ startPlay(r.a,true); return; } }
+  if(pos>=S.total+0.4){ stopPlay(); return; }
+  paint(pos);
+  S.raf=requestAnimationFrame(loop);
+}
+function startPlay(from,noCount){
+  ensureAudio(); AU.ctx.resume();
+  killBus();
+  S.bus=AU.ctx.createGain(); S.bus.connect(AU.master);
+  S.speed=+$('speed').value; S.from=from;
+  const cin=(!noCount&&$('countin').checked)?S.raw.num:0, bd=cin?beatDur(from):0;
+  S.t0=AU.ctx.currentTime+0.05+cin*bd/S.speed;
+  for(let i=0;i<cin;i++) click(S.t0-(cin-i)*bd/S.speed,i===0);
+  S.mk=beatIdxAt(from);
+  S.idx=S.nts.findIndex(n=>n.sSec>=from-1e-6); if(S.idx<0) S.idx=S.nts.length;
+  if(S.raw.audio && $('aO').checked) playOriginal(from);
+  S.playing=true; $('play').textContent='❚❚'; $('play').setAttribute('aria-label','Jeda');
+  cancelAnimationFrame(S.raf); loop();
+}
+function playOriginal(from){
+  const A=S.raw.audio, off=A.t0+from, src=AU.ctx.createBufferSource();
+  src.buffer=A.buf; src.playbackRate.value=S.speed; src.connect(S.bus);
+  if(off>=0) src.start(S.t0,off); else src.start(S.t0+(-off)/S.speed,0);
+  S.src=src;
+}
+function killBus(){
+  if(S.src){ try{ S.src.stop(); }catch(e){} S.src=null; }
+  if(S.bus){ const b=S.bus; try{ b.gain.setTargetAtTime(0,AU.ctx.currentTime,0.02); }catch(e){} setTimeout(()=>{ try{ b.disconnect(); }catch(e){} },200); S.bus=null; }
+}
+function pausePlay(){
+  if(!S.playing) return;
+  S.pos=Math.min(curPos(),S.total); S.playing=false; killBus();
+  cancelAnimationFrame(S.raf); $('play').textContent='▶'; $('play').setAttribute('aria-label','Putar'); paint(S.pos);
+}
+function stopPlay(){
+  if(S.playing){ S.playing=false; killBus(); cancelAnimationFrame(S.raf); }
+  S.pos=0; $('play').textContent='▶'; $('play').setAttribute('aria-label','Putar'); paint(0);
+}
+function seekTo(sec){
+  sec=Math.max(0,Math.min(sec,S.total));
+  if(S.playing) startPlay(sec); else { S.pos=sec; paint(sec); }
+}
+
+/* ---------- load / rebuild ---------- */
+function fillTonic(){
+  const sel=$('tonic'); const prev=sel.value;
+  sel.innerHTML='<option value="auto">Otomatis</option>'+NS.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+  sel.value=S.tonicOverride==null?'auto':String(S.tonicOverride);
+}
+function rebuild(){
+  if(S.playing) stopPlay();
+  if(S.raw.segs) S.raw.notes=arrange(S.raw.segs,S.level);
+  analyze(); render(); buildKeyboard(); fillTonic(); renderTracks();
+  $('loopA').max=$('loopB').max=S.nM;
+  if(S.loopReset){ $('loopOn').checked=false; $('loopA').value=1; $('loopB').value=Math.min(4,S.nM); S.loopReset=false; }
+  else { if(+$('loopB').value>S.nM) $('loopB').value=S.nM; if(+$('loopA').value>S.nM) $('loopA').value=1; }
+  updateLoopMarks();
+  const k=S.raw.key, kn=(([1,3,5,6,8,10].includes(k.angka))?NF:NS)[(k.tonic+S.transpose+120)%12];
+  const kmaj=(S.flats?NF:NS)[S.tonic];
+  $('info').textContent=`${kn} ${k.mode==='major'?'mayor':'minor'} · 1 = ${kmaj} · ${S.raw.num}/${S.raw.den} · ${S.bpm} BPM · ${S.nM} birama`+(S.raw.audio?' · dari audio':'');
+  $('diff').textContent=['Mahir','Menengah','Pemula'][S.level]+' · sekitar '+Math.round(S.ratio*100)+'% '+(S.raw.segs?'dari aransemen penuh':'dari not asli');
+  $('trV').textContent=(S.transpose>0?'+':'')+S.transpose;
+  paint(0);
+  const st=$('status'); st.classList.remove('err');
+  st.textContent=(S.raw.segs?`${S.raw.name} · ${S.raw.segs.length} chord · aransemen piano otomatis, bukan nada asli`:`${S.raw.name} · ${S.nts.length} nada`)+(S.truncated?` · tampilan dibatasi ${MAX_MEASURES} birama pertama`:'');
+}
+function loadSong(raw){
+  raw.key=raw.key||detectKey(raw.notes);
+  S.raw=raw; S.transpose=0; S.tonicOverride=null; S.pos=0; S.loopReset=true;
+  const au=!!raw.audio;
+  $('aO').disabled=!au; $('aO').checked=au;
+  $('aR').checked=!au; $('aL').checked=!au;
+  $('tempoBox').hidden=!au;
+  rebuild();
+}
+async function loadAudioBuffer(ab,name){
+  const st=$('status'); st.classList.remove('err'); st.textContent='Membaca audio…';
+  ensureAudio();
+  let buf;
+  try{ buf=await AU.ctx.decodeAudioData(ab); }catch(e){ throw new Error('Format audio ini tidak bisa dibaca browser. Coba MP3, M4A, atau WAV.'); }
+  if(buf.duration>600) throw new Error('Audio lebih dari 10 menit. Potong dulu bagian yang ingin dianalisis.');
+  const oc=new OfflineAudioContext(1,Math.ceil(buf.duration*AE.SR),AE.SR), src=oc.createBufferSource();
+  src.buffer=buf; src.connect(oc.destination); src.start();
+  const x=(await oc.startRendering()).getChannelData(0);
+  const R=await AE.analyze(x,p=>{ st.textContent=`Menganalisis audio… ${Math.round(p*100)}%`; });
+  loadSong({ ppq:480, num:4, den:4, tempos:[{tick:0,us:60e6/R.bpm}], segs:R.segs.map(g=>({...g})),
+    notes:arrange(R.segs), name:name.replace(/\.[^.]+$/,''), key:keyFromHist(R.hist), audio:{buf,t0:R.t0,R} });
+}
+async function handleAudio(f){
+  try{ await loadAudioBuffer(await f.arrayBuffer(),f.name); }catch(e){ fail(e.message||'Audio tidak bisa dianalisis.'); }
+}
+function retempo(f){
+  try{
+    const A=S.raw.audio, R=AE.retempo(A.R,f);
+    S.raw.tempos=[{tick:0,us:60e6/R.bpm}]; S.raw.segs=R.segs.map(g=>({...g}));
+    A.R=R; A.t0=R.t0; S.raw.notes=arrange(S.raw.segs); rebuild();
+  }catch(e){ fail(e.message); }
+}
+let REC=null;
+const LIVE={};
+async function toggleRec(){
+  if(REC){ REC.mr.stop(); return; }
+  $('status').classList.remove('err');
+  const silent=$('recMode').value==='silent';
+  let stream;
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia||typeof MediaRecorder==='undefined') throw new Error('x');
+    stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{suppressLocalAudioPlayback:silent,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  }catch(e){ fail('Perekaman tab tidak tersedia di sini. Pakai Chrome atau Edge di komputer, dan buka file HTML ini langsung atau dari situs Anda. Di pratinjau claude.ai fitur ini diblokir.'); return; }
+  const tracks=stream.getAudioTracks();
+  if(!tracks.length){ stream.getTracks().forEach(t=>t.stop()); fail('Tab yang dipilih tidak membagikan audio. Pilih tab YouTube dan centang "Bagikan audio tab".'); return; }
+  startCapture(stream,tracks,silent);
+}
+function startCapture(stream,tracks,silent,opt){
+  if(S.playing) stopPlay();
+  let mime=''; for(const m of ['audio/webm;codecs=opus','audio/webm','audio/mp4']) if(MediaRecorder.isTypeSupported(m)){ mime=m; break; }
+  const chunks=[], as=new MediaStream(tracks), mr=new MediaRecorder(as,mime?{mimeType:mime}:undefined), t0=performance.now();
+  const R={mr,cancel:false,yt:!!(opt&&opt.yt)}; REC=R;
+  mr.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
+  liveStart(as);
+  const timer=setInterval(()=>{ $('liveT').textContent=fmt((performance.now()-t0)/1000); },300);
+  $('liveBox').hidden=false; $('liveChord').textContent='–'; $('liveTrail').textContent=''; $('liveT').textContent='0:00';
+  $('rec').classList.add('on'); $('rec').textContent='■ Selesai merekam';
+  const noSup=silent&&!(navigator.mediaDevices.getSupportedConstraints&&navigator.mediaDevices.getSupportedConstraints().suppressLocalAudioPlayback);
+  $('status').textContent=silent?(noSup?'Merekam. Browser ini belum mendukung mode senyap, jadi suara tab tetap terdengar.':'Merekam dalam mode senyap. Suara tab dimatikan, chord tetap dihitung.'):'Merekam. Putar videonya dan ikuti chord yang muncul langsung.';
+  mr.onstop=async()=>{
+    clearInterval(timer); liveStop(); stream.getTracks().forEach(t=>t.stop()); REC=null;
+    if(R.yt){ ytClose(); ytMsg('Selesai merekam. Menganalisis…'); }
+    $('liveBox').hidden=true; $('rec').classList.remove('on'); $('rec').textContent='Rekam tab YouTube';
+    for(const k in KEYS) KEYS[k].classList.remove('ct');
+    if(R.cancel){ $('status').textContent='Perekaman dibatalkan.'; return; }
+    try{
+      await loadAudioBuffer(await new Blob(chunks,{type:mr.mimeType}).arrayBuffer(),'Rekaman tab');
+      $('status').textContent+=' · diputar ulang dari awal'; if(R.yt) ytMsg('Selesai. Rekaman hanya ada di memori halaman ini dan hilang saat ditutup.');
+      startPlay(0);
+    }catch(e){ fail(e.message||'Rekaman tidak bisa dianalisis.'); }
+  };
+  stream.getTracks().forEach(t=>t.addEventListener('ended',()=>{ if(REC===R&&mr.state!=='inactive') mr.stop(); }));
+  mr.start(1000);
+}
+function liveStart(ms){
+  const C=window.AudioContext||window.webkitAudioContext, ctx=new C(), src=ctx.createMediaStreamSource(ms), an=ctx.createAnalyser();
+  an.fftSize=8192; an.smoothingTimeConstant=0.3; src.connect(an);
+  Object.assign(LIVE,{ctx,an,buf:new Float32Array(an.frequencyBinCount),hc:[],hb:[],cur:null,pend:null,pendN:0,trail:[]});
+  LIVE.timer=setInterval(liveTick,120);
+}
+function liveStop(){ clearInterval(LIVE.timer); try{ if(LIVE.ctx) LIVE.ctx.close(); }catch(e){} LIVE.ctx=null; }
+function liveTick(){
+  const {an,buf,ctx}=LIVE; if(!ctx) return;
+  an.getFloatFrequencyData(buf);
+  const df=ctx.sampleRate/an.fftSize, n=buf.length, kLo=Math.ceil(60/df), kHi=Math.min(n-3,Math.floor(1700/df)), bLo=Math.ceil(40/df), bHi=Math.floor(260/df);
+  const m=new Float64Array(kHi+3); let bandMax=0, bassMax=0;
+  for(let k=bLo-1;k<=kHi+1;k++){ m[k]=Math.pow(10,buf[k]/20); if(k>=kLo&&k<=kHi&&m[k]>bandMax) bandMax=m[k]; if(k>=bLo&&k<=bHi&&m[k]>bassMax) bassMax=m[k]; }
+  if(bandMax<1e-5) return;
+  const ch=new Float64Array(12), bs=new Float64Array(12);
+  for(let k=bLo;k<=kHi;k++){
+    const b=m[k]; if(!(b>m[k-1]&&b>=m[k+1])) continue;
+    const a=m[k-1], c=m[k+1], den=a-2*b+c, d=den<0?0.5*(a-c)/den:0, fq=(k+d)*df, midi=69+12*Math.log2(fq/440), r=Math.round(midi), v=Math.sqrt(b)*(1-Math.abs(midi-r)), pc=((r%12)+12)%12;
+    if(fq>=60&&b>0.08*bandMax) ch[pc]+=v;
+    if(fq<=260&&b>0.2*bassMax) bs[pc]+=v;
+  }
+  const nz=a=>{ let s=0; for(const x of a) s+=x*x; s=Math.sqrt(s)||1; return Array.from(a,x=>x/s); };
+  LIVE.hc.push(nz(ch)); LIVE.hb.push(Array.from(bs,x=>x/((bs.reduce((p,q)=>p+q,0))||1)));
+  if(LIVE.hc.length>6){ LIVE.hc.shift(); LIVE.hb.shift(); }
+  const avg=H=>{ const o=new Array(12).fill(0); for(const v of H) for(let i=0;i<12;i++) o[i]+=v[i]/H.length; return o; };
+  const best=AE.bestChord(nz(avg(LIVE.hc)),avg(LIVE.hb));
+  if(best.score<0.5) return;
+  const same=(x,y)=>x&&y&&x.root===y.root&&x.q===y.q;
+  if(same(best,LIVE.cur)){ LIVE.pend=null; LIVE.pendN=0; return; }
+  if(!LIVE.cur){ LIVE.cur=best; liveShow(best); return; }
+  if(same(best,LIVE.pend)) LIVE.pendN++; else { LIVE.pend=best; LIVE.pendN=1; }
+  if(LIVE.pendN>=2){ LIVE.cur=best; LIVE.pend=null; LIVE.pendN=0; liveShow(best); }
+}
+function liveShow(c){
+  const name=NS[c.root]+SUF[c.q], tones=new Set((CT[c.q]||CT['']).map(i=>(c.root+i)%12));
+  LIVE.trail.push(name);
+  $('liveChord').textContent=name; $('liveTrail').textContent=LIVE.trail.slice(-9).join(' → ');
+  for(const k in KEYS){ const el=KEYS[k]; el.classList.remove('r','l'); el.classList.toggle('ct',tones.has(+k%12)); }
+}
+function openPop(gi,el){
+  const g=S.raw.segs[gi], names=S.flats?NF:NS;
+  $('pRoot').innerHTML=names.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+  $('pRoot').value=String((g.root+S.transpose)%12); $('pQ').value=g.q; S.popGi=gi;
+  const r=el.getBoundingClientRect(), p=$('pop'); p.hidden=false;
+  p.style.left=Math.max(8,Math.min(r.left,innerWidth-256))+'px'; p.style.top=Math.min(r.bottom+6,innerHeight-110)+'px';
+  $('pRoot').focus();
+}
+function fail(msg){ const st=$('status'); st.classList.add('err'); st.textContent=msg; }
+async function loadFile(f){
+  if(!f) return;
+  try{
+    const raw=parseMidi(await f.arrayBuffer()); raw.name=f.name; initTracks(raw); loadSong(raw);
+  }catch(e){ fail(e.message||'File tidak bisa dibaca.'); }
+}
+
+/* ---------- events ---------- */
+$('file').addEventListener('change',e=>{ loadFile(e.target.files[0]); e.target.value=''; });
+$('demo').addEventListener('click',()=>loadSong(demoSong()));
+$('afile').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(f) handleAudio(f); });
+
+/* ===== YouTube lewat jendela analisis (pop-up) ===== */
+const YT={w:null,id:null,ready:false,dur:0,judul:'',busy:false};
+function ytId(u){
+  try{ u=new URL(String(u).trim()); }catch(e){ return null; }
+  const h=u.hostname.replace(/^(www|m|music)\./,''); let m;
+  if(h==='youtu.be') m=u.pathname.slice(1,12);
+  else if(h==='youtube.com'||h==='youtube-nocookie.com'){
+    if(u.pathname==='/watch') m=u.searchParams.get('v')||'';
+    else { const x=u.pathname.match(/^\/(?:embed|shorts|live|v)\/([\w-]{11})(?:$|\/)/); m=x?x[1]:''; }
+  } else return null;
+  return /^[\w-]{11}$/.test(m||'')?m:null;
+}
+function ytMsg(t,err){ const el=$('ytMsg'); el.textContent=t; el.style.color=err?'var(--bad,#c0392b)':''; }
+function ytClose(){ if(YT.w&&!YT.w.closed){ try{ YT.w.postMessage({ayri:'utama',cmd:'tutup'},YT.o); }catch(e){} try{ YT.w.close(); }catch(e){} } YT.w=null; YT.ready=false; $('ytShare').hidden=true; YT.busy=false; $('ytGo').disabled=false; }
+function ytOpen(){
+  const id=ytId($('ytUrl').value); if(!id){ ytMsg('Tautan YouTube tidak dikenali. Contoh: https://www.youtube.com/watch?v=...',1); return; }
+  if(REC) return;
+  ytClose(); YT.id=id; YT.o=/^https?:/.test(location.protocol)?location.origin:'*';
+  const w=window.open('analis.html?v='+id,'piano-analis','popup=yes,width=560,height=400');
+  if(!w){ ytMsg('Jendela analisis diblokir browser. Izinkan pop-up untuk halaman ini lalu tekan lagi.',1); return; }
+  YT.w=w; YT.busy=true; $('ytGo').disabled=true; ytMsg('Membuka jendela analisis…');
+}
+window.addEventListener('message',e=>{
+  const d=e.data; if(!YT.w||e.source!==YT.w||!d||d.ayri!=='analis') return;
+  if(d.ev==='siap'){ YT.ready=true; YT.dur=d.dur||0; YT.judul=d.judul||''; $('ytShare').hidden=false; $('ytGo').disabled=false; ytMsg('Siap: '+(YT.judul||'video')+(YT.dur?' ('+fmt(YT.dur)+')':'')+'. Tekan tombol bagikan, lalu pilih tab "Piano Angka Analisis" (pilihan Tab) dan centang bagikan audio tab.'); }
+  else if(d.ev==='galat'){ ytMsg(d.teks||'Gagal.',1); $('ytGo').disabled=false; }
+  else if(d.ev==='selesai'){ if(REC&&REC.yt) REC.mr.stop(); }
+  else if(d.ev==='tertutup'){ if(REC&&REC.yt) REC.mr.stop(); else { YT.ready=false; $('ytShare').hidden=true; $('ytGo').disabled=false; } }
+});
+async function ytShare(){
+  if(!YT.w||YT.w.closed||!YT.ready){ ytMsg('Jendela analisis sudah tertutup. Tekan "Analisis video" lagi.',1); return; }
+  let stream;
+  try{
+    stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{suppressLocalAudioPlayback:true,echoCancellation:false,noiseSuppression:false,autoGainControl:false},selfBrowserSurface:'exclude',preferCurrentTab:false});
+  }catch(e){ ytMsg(e&&e.name==='NotAllowedError'?'Pembagian dibatalkan. Tekan lagi, lalu pilih tab "Piano Angka Analisis".':'Browser tidak bisa membagikan tab: '+(e&&e.message||e),1); return; }
+  const vt=stream.getVideoTracks()[0], jenis=vt&&vt.getSettings?vt.getSettings().displaySurface:'browser';
+  if(jenis&&jenis!=='browser'){ stream.getTracks().forEach(t=>t.stop()); ytMsg('Yang dibagikan harus Tab, bukan Jendela atau Layar. Coba lagi.',1); return; }
+  const tr=stream.getAudioTracks();
+  if(!tr.length){ stream.getTracks().forEach(t=>t.stop()); ytMsg('Audio tab tidak ikut dibagikan. Centang "Bagikan audio tab".',1); return; }
+  $('recMode').value='silent';
+  startCapture(stream,tr,true,{yt:true});
+  ytMsg('Merekam. Anda boleh pindah ke tab lain. Chord muncul langsung di bawah.');
+  setTimeout(()=>{ try{ YT.w.postMessage({ayri:'utama',cmd:'putar'},YT.o); }catch(e){} },400);
+}
+$('ytGo').addEventListener('click',ytOpen);
+$('ytShare').addEventListener('click',ytShare);
+$('ytUrl').addEventListener('keydown',e=>{ if(e.key==='Enter') ytOpen(); });
+
+$('rec').addEventListener('click',toggleRec);
+$('liveStop').addEventListener('click',()=>{ if(REC) REC.mr.stop(); });
+$('liveCancel').addEventListener('click',()=>{ if(REC){ REC.cancel=true; REC.mr.stop(); } });
+$('aO').addEventListener('change',()=>{ if(S.playing) startPlay(curPos()); });
+$('tpH').addEventListener('click',()=>retempo(2));
+$('tpD').addEventListener('click',()=>retempo(0.5));
+$('pNo').addEventListener('click',()=>{ $('pop').hidden=true; });
+$('pOk').addEventListener('click',()=>{
+  const g=S.raw.segs[S.popGi]; if(!g) return;
+  g.root=((+$('pRoot').value)-S.transpose+120)%12; g.q=$('pQ').value;
+  S.raw.notes=arrange(S.raw.segs); $('pop').hidden=true; rebuild();
+});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{ e.preventDefault(); const f=e.dataTransfer.files[0]; if(!f) return; if(/\.midi?$/i.test(f.name)) loadFile(f); else handleAudio(f); });
+$('play').addEventListener('click',()=>{
+  if(!S.raw) return;
+  if(S.playing){ pausePlay(); return; }
+  let from=S.pos>=S.total?0:S.pos;
+  if($('loopOn').checked){ const r=loopRange(); if(from<r.a-1e-6||from>=r.b-1e-6) from=r.a; }
+  startPlay(from);
+});
+for(const id of ['loopOn','loopA','loopB']) $(id).addEventListener('input',updateLoopMarks);
+$('setA').addEventListener('click',()=>{ $('loopA').value=measureAt(curPos())+1; if(+$('loopB').value<+$('loopA').value) $('loopB').value=$('loopA').value; updateLoopMarks(); });
+$('setB').addEventListener('click',()=>{ $('loopB').value=measureAt(curPos())+1; if(+$('loopA').value>+$('loopB').value) $('loopA').value=$('loopB').value; updateLoopMarks(); });
+$('metro').addEventListener('change',()=>{ if(S.playing) startPlay(curPos(),true); });
+$('showCt').addEventListener('change',()=>paint(curPos()));
+$('trkList').addEventListener('change',e=>{ const s=e.target.closest('select[data-t]'); if(!s) return; S.raw.trackMap[+s.dataset.t]=s.value; rebuild(); });
+$('stop').addEventListener('click',stopPlay);
+$('seek').addEventListener('input',e=>seekTo(e.target.value/1000*S.total));
+$('speed').addEventListener('change',()=>{ if(S.playing) startPlay(curPos()); });
+$('level').addEventListener('change',e=>{ S.level=+e.target.value; rebuild(); });
+$('trM').addEventListener('click',()=>{ if(S.transpose>-12){ S.transpose--; rebuild(); } });
+$('trP').addEventListener('click',()=>{ if(S.transpose<12){ S.transpose++; rebuild(); } });
+$('tonic').addEventListener('change',e=>{ S.tonicOverride=e.target.value==='auto'?null:+e.target.value; rebuild(); });
+$('cmode').addEventListener('change',e=>{ S.cmode=e.target.value; rebuild(); });
+$('split').addEventListener('change',e=>{ S.split=+e.target.value; rebuild(); });
+$('score').addEventListener('click',e=>{
+  const c=e.target.closest('.cl.ed'); if(c){ openPop(+c.dataset.gi,c); return; }
+  const m=e.target.closest('.m'); if(m) seekTo(S.mSec[+m.dataset.m]);
+});
+$('score').addEventListener('keydown',e=>{
+  const c=e.target.closest&&e.target.closest('.cl.ed'); if(c&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); openPop(+c.dataset.gi,c); }
+});
+addEventListener('keydown',e=>{
+  if(e.key==='Escape') $('pop').hidden=true;
+  if(e.code==='Space' && !/INPUT|SELECT|BUTTON/.test(document.activeElement.tagName)){ e.preventDefault(); $('play').click(); }
+});
+
+loadSong(demoSong());
+</script>
+</body>
+</html>
