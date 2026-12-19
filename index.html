@@ -19,15 +19,12 @@ button,select,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--rh);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-</head>
-<body>
-
-<header class="top">
 <style>
-.top{max-width:1180px;margin:0 auto;padding:22px 16px 12px;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between}
-.top h1{font:700 1.7rem/1.1 var(--font-d);margin:0 0 4px;letter-spacing:-.01em}
-.top p{margin:0;color:var(--mute);max-width:46ch}
-.load{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+
+
+
+
 .btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:500}
 .btn:hover{border-color:var(--rh)}
 .btn.primary{background:var(--rh);border-color:var(--rh);color:#fff}
@@ -38,43 +35,8 @@ button,select,input{font:inherit;color:inherit}
 [hidden]{display:none!important}
 .btn.rec{border-color:var(--lh);color:var(--lh)}
 .btn.rec.on{background:var(--lh);color:#fff}
-</style>
-<div>
-  <h1>Main Piano</h1>
-  <p>Muat file MIDI atau audio. Notasi angka tangan kanan dan kiri, chord, dan keyboard berjalan bersama lagunya.</p>
-</div>
-<div class="yt" id="ytBox">
-  <p id="ytNo" hidden>Analisis YouTube hanya bisa di komputer dengan Chrome atau Edge, karena HP dan tablet tidak bisa membagikan suara tab. Di perangkat ini, pakai file MIDI atau file audio di bawah.</p>
-  <input id="ytUrl" type="url" inputmode="url" autocomplete="off" placeholder="Tempel tautan YouTube" aria-label="Tautan video YouTube">
-  <button class="btn primary" id="ytGo" type="button">Analisis video</button>
-  <div class="ytmode" role="radiogroup" aria-label="Cara analisis">
-    <label><input type="radio" name="ytMode" value="live" checked><span><b>Live:</b> video di halaman ini terdengar dan bisa langsung Anda putar sambil bermain. Analisisnya senyap di jendela kecil terpisah.</span></label>
-    <label><input type="radio" name="ytMode" value="senyap"><span><b>Senyap:</b> tunggu sampai selesai tanpa suara. Hasilnya langsung diputar ulang.</span></label>
-  </div>
-  <button class="btn" id="ytShare" type="button" hidden>Bagikan tab "Main Piano Analisis" dan mulai</button>
-  <span id="ytMsg" class="ytmsg" role="status"></span>
-  <div id="ytMainBox" hidden><div id="ytMainP"></div></div>
-</div>
-<div class="micbox" id="micBox">
-  <button class="btn primary" id="micGo" type="button">Dengarkan lewat mikrofon</button>
-  <span class="micnote">Untuk HP dan tablet, atau lagu yang diputar dari speaker lain. Putar lagunya, dekatkan ke perangkat ini, dan chord muncul langsung. Hasilnya lebih kasar daripada analisis tab di komputer.</span>
-</div>
-<div class="load">
-  <input type="file" id="file" accept=".mid,.midi,audio/midi,audio/x-midi">
-  <label for="file" class="btn primary">Pilih file MIDI</label>
-  <input type="file" id="afile" accept="audio/*,video/mp4,video/webm,.mp3,.m4a,.wav,.ogg,.flac,.aac,.mp4,.webm">
-  <label for="afile" class="btn">Pilih file audio</label>
-  <button class="btn" id="demo" type="button">Lagu contoh</button>
-</div>
-<details class="adv"><summary>Lanjutan: rekam tab manual (tanpa jendela analisis)</summary><div class="advr">
-  <select class="btn" id="recMode" aria-label="Mode rekam"><option value="along">Play along (suara tab tetap terdengar)</option><option value="silent">Senyap (suara tab dimatikan)</option></select>
-  <button class="btn rec" id="rec" type="button">Rekam tab manual</button>
-</div></details>
-<div id="toast" role="alert" hidden></div>
-</header>
 
-<div class="wrap" id="wrap">
-<style>
+
 .wrap{max-width:1180px;margin:0 auto;padding:0 16px 40px}
 .hint{margin:0 0 8px;font-size:.85rem;color:var(--mute)}
 .hint summary{cursor:pointer;color:var(--ink);font-weight:500}
@@ -105,9 +67,9 @@ button,select,input{font:inherit;color:inherit}
 .adv .advr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 #ytMainBox{flex:1 0 100%;max-width:440px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
 #ytMainBox iframe{width:100%;height:100%;border:0;display:block}
-.ytmode{flex:1 0 100%;display:flex;flex-direction:column;gap:4px;font-size:.88rem}
-.ytmode label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;line-height:1.35}
-.ytmode input{flex:0 0 auto;width:auto;margin:3px 0 0;padding:0}
+
+
+
 @media (max-width:640px){
   .kb{max-height:58px}.kbwrap{margin-top:6px}
   .player{padding:6px 0 8px}
@@ -115,18 +77,18 @@ button,select,input{font:inherit;color:inherit}
   .tr{gap:6px 10px}
   .ctbar{margin-top:6px}
   .yt input[type=url]{flex:1 0 100%}
-  .ytmode{font-size:.84rem}
+  
   #ytMainBox{max-width:100%}
   .live{padding:6px 8px}
 }
 @media (max-height:700px) and (orientation:landscape){ .player{position:static} }
 @media (max-height:900px) and (min-width:641px){ .kb{max-height:84px} }
 @media (pointer:coarse){ .btn,.seg button,select.btn,.play,.stop{min-height:44px} .chk{min-height:36px} }
-#micBox{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0 10px}
-.micnote{flex:1 1 260px;font-size:.84rem;color:var(--mute)}
-.adv #micBox{margin:0;flex:1 0 100%}
-#plOpt{padding:6px 12px;font-size:.88rem}
-.player.mini .snd,.player.mini .ctbar,.player.mini #spdL{display:none}
+
+
+.adv 
+
+
 #ytNo{flex:1 0 100%;margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--lh) 12%,transparent);font-size:.88rem}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(92vw,560px);background:var(--bad);color:#fff;padding:10px 16px;border-radius:12px;font-size:.9rem;z-index:50;box-shadow:0 6px 24px #0005}
 .chk{display:inline-flex;gap:6px;align-items:center;font-size:.9rem;cursor:pointer}
@@ -145,50 +107,8 @@ button,select,input{font:inherit;color:inherit}
 .kb .w.r,.kb .b.r{fill:var(--rh)}
 .kb .w.l,.kb .b.l{fill:var(--lh)}
 .kb .w.r.l,.kb .b.r.l{fill:#7a5bd1}
-</style>
-<details class="hint" open><summary>Cara memakai</summary>
-<p><b>Dari YouTube:</b> tempel tautan, tekan "Analisis video". Jendela kecil terbuka berisi videonya. Tekan tombol bagikan, pilih tab jendela itu (pilihan Tab) dan centang bagikan audio tab. Video diputar otomatis. Ada dua cara. <b>Live:</b> video di halaman ini terdengar dan Anda yang menekan play, lalu bermain sambil melihat chord yang mengikuti video. Analisisnya berjalan senyap di jendela kecil, jadi biarkan jendela itu terbuka sampai selesai. Setelah selesai, partitur lengkap mengikuti video yang Anda putar. <b>Senyap:</b> semua senyap dan Anda menunggu sampai selesai, lalu hasilnya diputar ulang dari awal.</p>
-<p><b>Suara:</b> "Audio asli" memutar rekaman video. "Piano" memutar aransemen piano hasil analisis. "Keduanya" memutar bersamaan. Tangan kanan memainkan chord dan melodi sederhana, tangan kiri memainkan bass. Ini bukan nada asli lagunya. Klik sebuah chord untuk memperbaikinya.</p>
-<p><b>Di HP atau tablet:</b> tempel tautan lalu tekan "Tampilkan video" (boleh dilewati kalau lagunya diputar dari tempat lain). Tekan "Dengarkan lewat mikrofon", izinkan mikrofon, lalu putar lagunya dekat perangkat ini. Chord muncul langsung. Tekan Selesai untuk analisis penuh. Hasilnya lebih kasar daripada di komputer, jadi pakai ruangan tenang dan volume cukup keras.</p>
-<p><b>File MIDI atau audio:</b> memuat file baru menggantikan lagu yang sedang terbuka. Dari file MIDI, suara selalu piano karena tidak ada audio asli. Perekaman hanya jalan di Chrome atau Edge di komputer, dan hanya untuk latihan pribadi.</p>
-</details>
-<div class="pop" id="pop" role="dialog" aria-label="Ubah chord" hidden>
-  <select id="pRoot" aria-label="Nada dasar chord"></select>
-  <select id="pQ" aria-label="Jenis chord"><option value="">Mayor</option><option value="m">Minor</option><option value="7">7</option><option value="m7">m7</option></select>
-  <button class="btn" id="pOk" type="button">Terapkan</button>
-  <button class="btn" id="pNo" type="button">Tutup</button>
-</div>
-<p class="status" id="status" role="status" aria-live="polite">Memuat lagu contoh…</p>
 
-<section class="player" aria-label="Pemutar">
- <div class="card">
-  <div class="tr">
-    <button class="play" id="play" type="button" aria-label="Putar">▶</button>
-    <button class="stop" id="stop" type="button" aria-label="Berhenti">■</button>
-    <input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="Posisi lagu">
-    <span class="time" id="time">0:00 / 0:00</span>
-    <button class="btn" id="plOpt" type="button" aria-expanded="true" aria-controls="spdL">Opsi ▴</button>
-    <label class="chk" id="spdL">Kecepatan
-      <select id="speed" class="btn" style="padding:4px 8px">
-        <option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option>
-      </select>
-    </label>
-    <div class="snd"><span class="chk" style="cursor:default">Suara:</span>
-      <div class="seg" id="snd" role="group" aria-label="Suara yang diputar"><button type="button" data-m="a" aria-pressed="false">Audio asli</button><button type="button" data-m="p" aria-pressed="true">Piano</button><button type="button" data-m="b" aria-pressed="false">Keduanya</button></div>
-      <span class="pianoOpts"><label class="chk r"><input type="checkbox" id="aR" checked><span class="sw r"></span>Tangan kanan</label>
-      <label class="chk l"><input type="checkbox" id="aL" checked><span class="sw l"></span>Tangan kiri</label></span>
-      <input type="checkbox" id="aO" disabled hidden>
-      <span id="sndNow" aria-live="polite"></span></div>
-  </div>
-  <div class="ctbar"><label class="chk"><input type="checkbox" id="showCt" checked>Chord di keyboard</label><span id="ctName" aria-live="off"></span></div>
-  <div id="lyNow" aria-live="off" hidden></div>
-  <div class="live" id="liveBox" hidden role="status"><span class="dot">● LIVE</span><span id="liveT">0:00</span><b id="liveChord">–</b><span id="liveTrail"></span><button class="btn" id="liveStop" type="button">Hentikan dan analisis</button><button class="btn" id="liveCancel" type="button">Batal</button></div>
-  <div class="kbwrap"><svg class="kb" id="kb" role="img" aria-label="Keyboard piano"></svg></div>
- </div>
-</section>
 
-<section class="set" aria-label="Pengaturan">
-<style>
 .set{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:6px 2px 14px;font-size:.9rem}
 .set label{display:inline-flex;gap:8px;align-items:center;color:var(--mute)}
 .set select{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:4px 8px}
@@ -236,58 +156,8 @@ select.btn{padding:8px 10px}
 @media (max-width:620px){.trkrow{grid-template-columns:1fr}}
 .info{margin-left:auto;font:500 .85rem var(--font-n);color:var(--ink)}
 .diff{flex-basis:100%;text-align:right;font-size:.82rem;color:var(--mute);margin-top:-6px}
-</style>
-<label>Tingkat
-  <select id="level"><option value="0">Mahir (asli)</option><option value="1">Menengah (lebih mudah)</option><option value="2">Pemula (paling mudah)</option></select>
-</label>
-<label>Transpose
-  <span class="stepper"><button type="button" id="trM" aria-label="Turun setengah nada">−</button><output id="trV">0</output><button type="button" id="trP" aria-label="Naik setengah nada">+</button></span>
-</label>
-<label>Do dasar (1 =)
-  <select id="tonic"></select>
-</label>
-<label>Chord
-  <select id="cmode"><option value="name">Nama (C, Am)</option><option value="num">Angka (1, 6m)</option></select>
-</label>
-<label>Pisah tangan di
-  <select id="split">
-    <option value="55">G3</option><option value="57">A3</option><option value="60" selected>C4 (tengah)</option><option value="62">D4</option><option value="64">E4</option><option value="67">G4</option>
-  </select>
-</label>
-<span class="stepper" id="tempoBox" hidden>Koreksi tempo
-  <button type="button" id="tpH" title="Tempo jadi setengah" aria-label="Tempo jadi setengah">÷2</button>
-  <button type="button" id="tpD" title="Tempo jadi dua kali lipat" aria-label="Tempo jadi dua kali lipat">×2</button>
-</span>
-<span class="info" id="info"></span>
-<span class="diff" id="diff" aria-live="polite"></span>
-</section>
 
-<section class="prac" aria-label="Latihan">
-  <label class="chk"><input type="checkbox" id="loopOn">Ulang birama</label>
-  <span class="rng"><input type="number" id="loopA" min="1" value="1" aria-label="Birama awal"> sampai <input type="number" id="loopB" min="1" value="4" aria-label="Birama akhir"></span>
-  <button class="btn" id="setA" type="button">Awal = birama sekarang</button>
-  <button class="btn" id="setB" type="button">Akhir = birama sekarang</button>
-  <label class="chk"><input type="checkbox" id="metro">Metronom</label>
-  <label class="chk"><input type="checkbox" id="countin">Hitungan masuk</label>
-</section>
-<details class="lybox" id="lyBox"><summary>Lirik</summary>
-  <div class="lr"><input type="text" id="lyQ" placeholder="Judul atau artis, misalnya: Lathi Weird Genius" aria-label="Cari lirik"><button class="btn" id="lySearch" type="button">Cari lirik online</button></div>
-  <div id="lyRes" role="list"></div>
-  <textarea id="lyText" placeholder="Atau tempel lirik di sini. Boleh format LRC dengan waktu, misalnya [00:12.50] baris pertama." aria-label="Tempel lirik"></textarea>
-  <div class="lr">
-    <button class="btn primary" id="lyApply" type="button">Pasang lirik</button>
-    <input type="file" id="lyFile" accept=".lrc,.txt,text/plain" hidden><label for="lyFile" class="btn">Buka file .lrc atau .txt</label>
-    <button class="btn" id="lyTapGo" type="button" hidden>Sinkron manual (ketuk)</button>
-    <button class="btn" id="lyClear" type="button" hidden>Hapus lirik</button>
-  </div>
-  <div class="lr" id="lyTapBox" hidden><button class="btn primary tap" id="lyTap" type="button">Ketuk saat baris ini mulai</button><button class="btn" id="lyTapUndo" type="button">Mundur</button><button class="btn" id="lyTapEnd" type="button">Selesai</button><span id="lyTapNext" class="note"></span></div>
-  <div class="lr" id="lyOffBox" hidden><span>Geser lirik</span><button class="btn" id="lyM" type="button" aria-label="Lirik lebih awal 0,1 detik">−0,1 dtk</button><b id="lyOff">0,0 dtk</b><button class="btn" id="lyP" type="button" aria-label="Lirik lebih lambat 0,1 detik">+0,1 dtk</button><label class="chk"><input type="checkbox" id="lyShow" checked>Tampilkan lirik</label></div>
-  <p class="note" id="lyMsg" role="status">Lirik berasal dari yang Anda tempel atau dari pencarian di LRCLIB (basis data lirik terbuka). Lirik hanya ada di halaman ini dan tidak disimpan. Hak cipta lirik milik penciptanya.</p>
-</details>
-<details class="trkbox" id="trkBox" hidden><summary>Track MIDI dan pembagian tangan</summary><div id="trkList"></div></details>
 
-<section aria-label="Notasi">
-<style>
 #score{display:flex;flex-wrap:wrap;row-gap:14px;padding:14px 0 6px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
 .m{flex:1 1 280px;min-width:0;padding:4px 8px 6px;border-left:1.5px solid var(--ink);position:relative;cursor:pointer;scroll-margin-top:calc(var(--ph,300px) + 16px);scroll-margin-bottom:30px;border-radius:2px}
 .m.cur{background:color-mix(in srgb,var(--rh) 7%,transparent)}
@@ -315,7 +185,242 @@ select.btn{padding:8px 10px}
 .ul2{box-shadow:0 3px 0 -0px var(--c);padding-bottom:0;margin-bottom:3px}
 .leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 2px 0;font-size:.82rem;color:var(--mute)}
 .leg b{font-family:var(--font-n);color:var(--ink)}
+
+
+footer{margin-top:22px;color:var(--mute);font-size:.85rem;max-width:80ch}
+footer h2{font:600 .95rem var(--font-b);color:var(--ink);margin:0 0 4px}
+footer ul{margin:0;padding-left:1.1em}
+
+
+/* ===== Desain baru: sederhana dan bersih ===== */
+:root{--r:16px}
+body{font-size:16px;line-height:1.5}
+.top{max-width:1180px;margin:0 auto;padding:14px 16px 6px;display:flex;align-items:center;gap:12px;justify-content:flex-start;flex-wrap:nowrap}
+.brand{font:700 1.15rem/1 var(--font-d);color:var(--ink);text-decoration:none;letter-spacing:-.01em;white-space:nowrap}
+.chip{margin-left:4px;padding:5px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:.85rem;color:var(--mute);max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chgSong{margin-left:auto;white-space:nowrap}
+.btn.quiet{background:transparent}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px 48px}
+.start{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px 24px 22px;margin:8px 0 18px}
+.start h1{font:700 1.7rem/1.15 var(--font-d);margin:0 0 6px;letter-spacing:-.01em}
+.start .sub{margin:0 0 18px;color:var(--mute);max-width:60ch}
+.choices{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:14px}
+.choice{display:flex;flex-direction:column;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.choice h2{font:600 1rem var(--font-b);margin:0}
+.choice p{margin:0;color:var(--mute);font-size:.88rem}
+.choice .field{display:flex;gap:8px}
+.choice .field input[type=url]{flex:1 1 auto;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:inherit;font:inherit}
+.choice .btns{display:flex;flex-wrap:wrap;gap:8px}
+.choice .btn{padding:10px 14px}
+.choice .big{padding:12px 16px;font-size:1rem;justify-content:center}
+#ytSilentL{color:var(--mute);font-size:.86rem}
+#ytNo{background:color-mix(in srgb,var(--lh) 12%,transparent);padding:9px 11px;border-radius:10px;color:var(--ink)}
+#micBox{display:flex;flex-direction:column;gap:6px;margin:0}
+.micnote{font-size:.82rem;color:var(--mute)}
+.adv{margin:14px 0 0;font-size:.88rem}
+.adv #micBox{margin:10px 0 0;flex:1 0 100%}
+.flow{margin:0 0 12px;font-size:.92rem;color:var(--ink);min-height:0}
+.flow:empty{display:none}
+#ytMainBox{display:block;max-width:420px;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;margin:0 0 14px}
+#ytMainBox[hidden]{display:none!important}
+.status{margin:0 0 8px;font-size:.84rem;color:var(--mute)}
+.player{padding:6px 0 8px}
+.player .card{border-radius:var(--r);padding:10px 12px;box-shadow:0 2px 14px rgba(20,24,36,.06)}
+.tr{gap:8px 12px;flex-wrap:nowrap}
+.seek{min-width:80px}
+.spd select{padding:5px 8px;font-size:.88rem}
+.kbwrap{position:relative;margin-top:8px}
+#ctName{position:absolute;left:8px;top:6px;background:rgba(14,16,20,.72);color:#fff;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600;pointer-events:none}
+#ctName:empty{display:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:4px 2px 8px}
+.bar .info{margin-left:auto;font:500 .82rem var(--font-n);color:var(--mute)}
+.bar .diff{flex:1 0 100%;text-align:left;margin:-2px 0 0;font-size:.78rem;color:var(--mute)}
+.seg{border-radius:12px;background:var(--panel)}
+.seg button{padding:8px 16px;font-size:.9rem}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.lvlab{font-size:.82rem;color:var(--mute);margin-right:-6px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.tabs button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 16px;font-size:.9rem;cursor:pointer;color:var(--ink)}
+.tabs button[aria-expanded=true]{background:var(--panel);border-color:var(--ink);font-weight:600}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin:0 0 12px}
+.panel[hidden]{display:none!important}
+.panel .set{padding:0}
+.panel .prac{padding:0}
+.panel .lybox,.panel .trkbox{margin:0}
+.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px 22px;align-items:center}
+.set label{justify-content:space-between;width:100%}
+.set .pianoOpts{grid-column:1/-1}
+#sndNow{flex:none;display:block;margin-top:4px}
+#score{border-radius:var(--r)}
+.leg{font-size:.78rem}
+.help{margin:14px 0 0;font-size:.88rem;color:var(--mute);max-width:78ch}
+.help summary{cursor:pointer;color:var(--ink);font-weight:500}
+.help ul{margin:6px 0 0;padding-left:1.2em}
+.help li{margin:3px 0}
+footer{margin-top:10px}
+@media (max-width:860px){ .choices{grid-template-columns:1fr} .start{padding:20px 16px 16px} .start h1{font-size:1.4rem} }
+@media (max-width:640px){
+  .top{padding:10px 12px 4px}
+  .wrap{padding:0 12px 40px}
+  .tr{flex-wrap:wrap}
+  .kb{max-height:58px}
+  .seg button{padding:8px 12px}
+  .bar .info{flex:1 0 100%;margin-left:0}
+  .choice .field{flex-direction:column}
+}
+@media (max-height:700px) and (orientation:landscape){ .player{position:static} }
+@media (pointer:coarse){ .btn,.seg button,.tabs button,select.btn{min-height:44px} }
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./">Main Piano</a>
+  <span class="chip" id="songChip" hidden><span id="songName"></span></span>
+  <button class="btn quiet" id="chgSong" type="button" hidden>Ganti lagu</button>
+</header>
+
+<main class="wrap" id="wrap">
+
+<section class="start" id="start" aria-label="Pilih lagu">
+  <h1>Mau main lagu apa?</h1>
+  <p class="sub">Pilih satu cara di bawah. Hasilnya notasi angka dan chord untuk tangan kanan dan kiri, lengkap dengan keyboard.</p>
+  <div class="choices">
+    <div class="choice" id="chYT">
+      <h2>Dari YouTube</h2>
+      <p id="ytNo" hidden></p>
+      <div class="field"><input id="ytUrl" type="url" inputmode="url" autocomplete="off" placeholder="Tempel tautan YouTube" aria-label="Tautan video YouTube"><button class="btn primary" id="ytGo" type="button">Analisis video</button></div>
+      <label class="chk" id="ytSilentL"><input type="checkbox" id="ytSilent">Senyap: video tidak berbunyi, tunggu sampai selesai</label>
+      <button class="btn primary big" id="ytShare" type="button" hidden>Langkah 2: bagikan tab "Main Piano Analisis"</button>
+      <div id="micBox"><button class="btn" id="micGo" type="button">Dengarkan lewat mikrofon</button><span class="micnote">Untuk HP dan tablet, atau lagu dari speaker lain. Hasilnya lebih kasar.</span></div>
+    </div>
+    <div class="choice">
+      <h2>Dari file</h2>
+      <p>File MIDI, atau audio MP3, M4A, WAV.</p>
+      <div class="btns">
+        <input type="file" id="file" accept=".mid,.midi,audio/midi,audio/x-midi"><label for="file" class="btn primary">Pilih file MIDI</label>
+        <input type="file" id="afile" accept="audio/*,video/mp4,video/webm,.mp3,.m4a,.wav,.ogg,.flac,.aac,.mp4,.webm"><label for="afile" class="btn">Pilih file audio</label>
+      </div>
+    </div>
+    <div class="choice">
+      <h2>Coba dulu</h2>
+      <p>Lagu contoh pendek untuk melihat tampilannya.</p>
+      <div class="btns"><button class="btn" id="demo" type="button">Lagu contoh</button></div>
+    </div>
+  </div>
+  <details class="adv"><summary>Lainnya: rekam tab manual</summary><div class="advr">
+    <select class="btn" id="recMode" aria-label="Mode rekam"><option value="along">Suara tab tetap terdengar</option><option value="silent">Suara tab dimatikan</option></select>
+    <button class="btn rec" id="rec" type="button">Rekam tab manual</button>
+  </div></details>
+</section>
+
+<p class="flow" id="ytMsg" role="status"></p>
+<div id="ytMainBox" hidden><div id="ytMainP"></div></div>
+<div id="toast" role="alert" hidden></div>
+<div class="pop" id="pop" role="dialog" aria-label="Ubah chord" hidden>
+  <select id="pRoot" aria-label="Nada dasar chord"></select>
+  <select id="pQ" aria-label="Jenis chord"><option value="">Mayor</option><option value="m">Minor</option><option value="7">7</option><option value="m7">m7</option></select>
+  <button class="btn" id="pOk" type="button">Terapkan</button>
+  <button class="btn" id="pNo" type="button">Tutup</button>
+</div>
+
+<p class="status" id="status" role="status" aria-live="polite">Memuat lagu contoh…</p>
+
+<section class="player" aria-label="Pemutar">
+ <div class="card">
+  <div class="tr">
+    <button class="play" id="play" type="button" aria-label="Putar">▶</button>
+    <button class="stop" id="stop" type="button" aria-label="Berhenti">■</button>
+    <input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="Posisi lagu">
+    <span class="time" id="time">0:00 / 0:00</span>
+    <label class="chk spd" id="spdL"><span class="sr">Kecepatan</span>
+      <select id="speed" class="btn" aria-label="Kecepatan">
+        <option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option>
+      </select>
+    </label>
+  </div>
+  <div id="lyNow" aria-live="off" hidden></div>
+  <div class="live" id="liveBox" hidden role="status"><span class="dot">● LIVE</span><span id="liveT">0:00</span><b id="liveChord">–</b><span id="liveTrail"></span><button class="btn" id="liveStop" type="button">Hentikan dan analisis</button><button class="btn" id="liveCancel" type="button">Batal</button></div>
+  <div class="kbwrap"><svg class="kb" id="kb" role="img" aria-label="Keyboard piano"></svg><span id="ctName" aria-live="off"></span></div>
+ </div>
+</section>
+
+<section class="bar" aria-label="Tingkat dan suara">
+  <span class="lvlab">Tingkat</span>
+  <div class="seg" id="lvSeg" role="group" aria-label="Tingkat kesulitan"><button type="button" data-l="2" aria-pressed="false">Pemula</button><button type="button" data-l="1" aria-pressed="false">Menengah</button><button type="button" data-l="0" aria-pressed="true">Mahir</button></div>
+  <select id="level" hidden aria-hidden="true"><option value="0">Mahir (asli)</option><option value="1">Menengah (lebih mudah)</option><option value="2">Pemula (paling mudah)</option></select>
+  <span class="snd" id="sndWrap" hidden><span class="lvlab">Suara</span>
+    <div class="seg" id="snd" role="group" aria-label="Suara yang diputar"><button type="button" data-m="a" aria-pressed="false">Audio asli</button><button type="button" data-m="p" aria-pressed="true">Piano</button><button type="button" data-m="b" aria-pressed="false">Keduanya</button></div>
+  </span>
+  <span class="info" id="info"></span>
+  <span class="diff" id="diff" aria-live="polite"></span>
+</section>
+
+<nav class="tabs" aria-label="Alat bantu">
+  <button type="button" data-p="pPrac" aria-expanded="false">Latihan</button>
+  <button type="button" data-p="pSet" aria-expanded="false">Pengaturan</button>
+  <button type="button" data-p="pLy" aria-expanded="false">Lirik</button>
+  <button type="button" data-p="pTrk" id="trkTab" aria-expanded="false" hidden>Track MIDI</button>
+</nav>
+
+<div class="panel" id="pPrac" hidden><div class="prac">
+  <label class="chk"><input type="checkbox" id="loopOn">Ulang birama</label>
+  <span class="rng"><input type="number" id="loopA" min="1" value="1" aria-label="Birama awal"> sampai <input type="number" id="loopB" min="1" value="4" aria-label="Birama akhir"></span>
+  <button class="btn" id="setA" type="button">Awal = birama sekarang</button>
+  <button class="btn" id="setB" type="button">Akhir = birama sekarang</button>
+  <label class="chk"><input type="checkbox" id="metro">Metronom</label>
+  <label class="chk"><input type="checkbox" id="countin">Hitungan masuk</label>
+</div></div>
+
+<div class="panel" id="pSet" hidden><div class="set">
+  <label>Transpose
+    <span class="stepper"><button type="button" id="trM" aria-label="Turun setengah nada">−</button><output id="trV">0</output><button type="button" id="trP" aria-label="Naik setengah nada">+</button></span>
+  </label>
+  <label>Do dasar (1 =)
+    <select id="tonic"></select>
+  </label>
+  <label>Tampilan chord
+    <select id="cmode"><option value="name">Nama (C, Am)</option><option value="num">Angka (1, 6m)</option></select>
+  </label>
+  <label>Pisah tangan di
+    <select id="split">
+      <option value="55">G3</option><option value="57">A3</option><option value="60" selected>C4 (tengah)</option><option value="62">D4</option><option value="64">E4</option><option value="67">G4</option>
+    </select>
+  </label>
+  <span class="stepper" id="tempoBox" hidden>Koreksi tempo
+  <button type="button" id="tpH" title="Tempo jadi setengah" aria-label="Tempo jadi setengah">÷2</button>
+  <button type="button" id="tpD" title="Tempo jadi dua kali lipat" aria-label="Tempo jadi dua kali lipat">×2</button>
+</span>
+
+  <label class="chk"><input type="checkbox" id="showCt" checked>Tandai chord di keyboard</label>
+  <div class="pianoOpts">
+    <span style="color:var(--mute)">Suara piano:</span>
+    <label class="chk r"><input type="checkbox" id="aR" checked><span class="sw r"></span>Tangan kanan</label>
+    <label class="chk l"><input type="checkbox" id="aL" checked><span class="sw l"></span>Tangan kiri</label>
+    <input type="checkbox" id="aO" disabled hidden>
+  </div>
+  <span id="sndNow" aria-live="polite" style="grid-column:1/-1"></span>
+</div></div>
+
+<div class="panel" id="pLy" hidden><div class="lybox" id="lyBox">
+  <div class="lr"><input type="text" id="lyQ" placeholder="Judul atau artis, misalnya: Lathi Weird Genius" aria-label="Cari lirik"><button class="btn" id="lySearch" type="button">Cari lirik online</button></div>
+  <div id="lyRes" role="list"></div>
+  <textarea id="lyText" placeholder="Atau tempel lirik di sini. Boleh format LRC dengan waktu, misalnya [00:12.50] baris pertama." aria-label="Tempel lirik"></textarea>
+  <div class="lr">
+    <button class="btn primary" id="lyApply" type="button">Pasang lirik</button>
+    <input type="file" id="lyFile" accept=".lrc,.txt,text/plain" hidden><label for="lyFile" class="btn">Buka file .lrc atau .txt</label>
+    <button class="btn" id="lyTapGo" type="button" hidden>Sinkron manual (ketuk)</button>
+    <button class="btn" id="lyClear" type="button" hidden>Hapus lirik</button>
+  </div>
+  <div class="lr" id="lyTapBox" hidden><button class="btn primary tap" id="lyTap" type="button">Ketuk saat baris ini mulai</button><button class="btn" id="lyTapUndo" type="button">Mundur</button><button class="btn" id="lyTapEnd" type="button">Selesai</button><span id="lyTapNext" class="note"></span></div>
+  <div class="lr" id="lyOffBox" hidden><span>Geser lirik</span><button class="btn" id="lyM" type="button" aria-label="Lirik lebih awal 0,1 detik">−0,1 dtk</button><b id="lyOff">0,0 dtk</b><button class="btn" id="lyP" type="button" aria-label="Lirik lebih lambat 0,1 detik">+0,1 dtk</button><label class="chk"><input type="checkbox" id="lyShow" checked>Tampilkan lirik</label></div>
+  <p class="note" id="lyMsg" role="status">Lirik berasal dari yang Anda tempel atau dari pencarian di LRCLIB (basis data lirik terbuka). Lirik hanya ada di halaman ini dan tidak disimpan. Hak cipta lirik milik penciptanya.</p>
+</div></div>
+
+<div class="panel" id="pTrk" hidden><div class="trkbox" id="trkBox" hidden><div id="trkList"></div></div></div>
+
+<section aria-label="Notasi">
 <div id="score"></div>
 <p class="leg" id="legend">
   <span><span class="sw r"></span> Tangan kanan</span>
@@ -329,22 +434,23 @@ select.btn{padding:8px 10px}
 </section>
 
 <footer>
-<style>
-footer{margin-top:22px;color:var(--mute);font-size:.85rem;max-width:80ch}
-footer h2{font:600 .95rem var(--font-b);color:var(--ink);margin:0 0 4px}
-footer ul{margin:0;padding-left:1.1em}
-</style>
-<h2>Catatan prototipe</h2>
+<details class="help"><summary>Bantuan</summary>
 <ul>
-  <li>Lagu contoh dibuat sebagai data contoh untuk menguji tampilan.</li>
-  <li>Tingkat kesulitan dari MIDI: Menengah memakai maksimal dua nada per tangan, membuang nada hias 1/16, dan meringankan tangan kiri. Pemula memakai melodi satu nada per ketuk dan satu nada bass per setengah birama. Persentasenya dihitung dari jumlah nada yang tersisa. Chord tidak berubah, kecuali di Pemula yang menyederhanakan nama chord menjadi mayor atau minor.</li>
-  <li>Nada dibulatkan ke grid per 1/16 ketuk. File MIDI hasil rekaman manual, triol, atau swing bisa terlihat kurang rapi.</li>
-  <li>Chord dihitung dari semua nada yang berbunyi per setengah birama, jadi bisa berbeda dari chord asli lagunya.</li>
-  <li>Dari audio, yang dihitung hanya chord (mayor, minor, 7, m7), tempo tetap, dan birama 4/4. Melodi aslinya belum diambil. Lagu dengan tempo berubah atau chord rumit akan banyak salah, jadi koreksi manual diperlukan.</li>
-</ul>
+  <li><b>YouTube di komputer (Chrome atau Edge):</b> tempel tautan lalu tekan Analisis video. Jendela kecil terbuka. Tekan tombol bagikan, pilih tab jendela itu dan centang bagikan audio tab. Video di halaman ini terdengar dan Anda yang menekan play. Chord dan partitur mengikuti. Jendela kecil jangan ditutup sampai selesai.</li>
+  <li><b>Senyap:</b> semuanya tanpa suara, tunggu sampai selesai, lalu hasilnya diputar ulang.</li>
+  <li><b>HP dan tablet:</b> tekan Tampilkan video, lalu Dengarkan lewat mikrofon dan putar lagunya dekat perangkat.</li>
+  <li><b>Suara:</b> Audio asli memutar rekaman. Piano memutar aransemen hasil analisis. Klik sebuah chord untuk memperbaikinya.</li>
+  <li>Rekaman hanya untuk latihan pribadi dan tidak diunggah.</li>
+</ul></details>
+<details class="help"><summary>Tentang hasil</summary>
+<ul>
+  <li>Dari audio, yang dihitung hanya chord, tempo, dan birama 4/4. Tangan kanan dan kiri adalah aransemen otomatis, bukan nada asli.</li>
+  <li>Lagu dengan tempo berubah atau chord rumit bisa banyak salah, jadi koreksi chord secara manual jika perlu.</li>
+  <li>Dari file MIDI, nada dibulatkan ke 1/16 ketuk, jadi file hasil rekaman manual bisa terlihat kurang rapi.</li>
+  <li>Tingkat Menengah memakai sekitar 60 sampai 80 persen nada asli, Pemula satu melodi dan satu bass.</li>
+</ul></details>
 </footer>
-</div>
-
+</main>
 <script>
 /* ---------- audio analysis engine: chromagram, tempo, beat grid, chord decoding ---------- */
 const AE = (() => {
@@ -1075,6 +1181,7 @@ function rebuild(){
   $('info').textContent=`${kn} ${k.mode==='major'?'mayor':'minor'} · 1 = ${kmaj} · ${S.raw.num}/${S.raw.den} · ${S.bpm} BPM · ${S.nM} birama`+(S.raw.audio?' · dari audio':'');
   $('diff').textContent=['Mahir','Menengah','Pemula'][S.level]+' · sekitar '+Math.round(S.ratio*100)+'% '+(S.raw.segs?'dari aransemen penuh':'dari not asli');
   $('trV').textContent=(S.transpose>0?'+':'')+S.transpose;
+  syncLv(); refreshTabs(); $('songName').textContent=S.raw.name||''; $('songChip').hidden=!$('start').hidden;
   paint(0);
   const st=$('status'); st.classList.remove('err');
   st.textContent=(S.raw.segs?`${S.raw.name} · ${S.raw.segs.length} chord · aransemen piano otomatis, bukan nada asli`:`${S.raw.name} · ${S.nts.length} nada`)+(S.truncated?` · tampilan dibatasi ${MAX_MEASURES} birama pertama`:'');
@@ -1086,7 +1193,7 @@ function loadSong(raw){
   $('aO').disabled=!au; $('aO').checked=au;
   $('aR').checked=!au; $('aL').checked=!au;
   $('tempoBox').hidden=!au;
-  rebuild(); syncSnd();
+  rebuild(); syncSnd(); showStart(BOOT);
 }
 async function loadAudioBuffer(ab,name){
   const st=$('status'); st.classList.remove('err'); st.textContent='Membaca audio…';
@@ -1315,7 +1422,7 @@ function openPop(gi,el){
   p.style.left=Math.max(8,Math.min(r.left,innerWidth-256))+'px'; p.style.top=Math.min(r.bottom+6,innerHeight-110)+'px';
   $('pRoot').focus();
 }
-let toastT=0;
+let BOOT=false, toastT=0;
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>{ t.hidden=true; },9000); }
 function fail(msg){ const st=$('status'); st.classList.add('err'); st.textContent=msg; toast(msg); }
 async function loadFile(f){
@@ -1378,7 +1485,7 @@ function ytOpen(){
   const id=ytId($('ytUrl').value); if(!id){ ytMsg('Tautan YouTube tidak dikenali. Contoh: https://www.youtube.com/watch?v=...',1); return; }
   if(REC) return;
   if(MOBILE){ ytMainLoad(id); ytMsg('Video siap di bawah. Tekan play, lalu tekan "Dengarkan lewat mikrofon" (atau putar lagunya dari perangkat lain).'); return; }
-  ytClose(); YTS.id=id; YTS.mode=(document.querySelector('input[name=ytMode]:checked')||{}).value||'live';
+  ytClose(); YTS.id=id; YTS.mode=$('ytSilent').checked?'senyap':'live';
   if(YTS.mode==='live') ytMainLoad(id); else ytMainDestroy(); YTS.o=/^https?:/.test(location.protocol)?location.origin:'*';
   const w=window.open('analis.html?v='+id,'piano-analis','popup=yes,width=560,height=400');
   if(!w){ ytMsg('Jendela analisis diblokir browser. Izinkan pop-up untuk halaman ini lalu tekan lagi.',1); return; }
@@ -1407,20 +1514,15 @@ async function ytShare(){
   ytMsg('Merekam. Anda boleh pindah ke tab lain. Chord muncul langsung di bawah.');
   setTimeout(()=>{ try{ YTS.w.postMessage({ayri:'utama',cmd:'putar'},YTS.o); }catch(e){} },400);
 }
-(function(){
-  const pl=document.querySelector('.player'), mq=matchMedia('(max-width:640px), (pointer:coarse) and (max-height:900px) and (orientation:landscape)');
-  const setMini=m=>{ pl.classList.toggle('mini',m); $('plOpt').textContent=m?'Opsi ▾':'Opsi ▴'; $('plOpt').setAttribute('aria-expanded',String(!m)); };
-  setMini(mq.matches); $('plOpt').addEventListener('click',()=>setMini(!pl.classList.contains('mini')));
-  if(mq.addEventListener) mq.addEventListener('change',e=>setMini(e.matches));
-})();
+
 (function(){
   const ua=navigator.userAgent||'', touchMac=/Macintosh/.test(ua)&&(navigator.maxTouchPoints>1||matchMedia('(pointer:coarse)').matches);
   const ok=!(/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||touchMac)&&navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia;
   if(!ok){
-    MOBILE=true;
-    $('ytNo').textContent='Di HP dan tablet, browser tidak bisa membagikan suara tab, jadi analisisnya lewat mikrofon: tampilkan video di sini, tekan "Dengarkan lewat mikrofon", lalu putar videonya (atau lagu dari perangkat lain) dekat perangkat ini. Hasil terbaik didapat di komputer dengan Chrome atau Edge.';
+    MOBILE=true; $('micGo').classList.add('primary'); $('ytGo').classList.remove('primary');
+    $('ytNo').textContent='Di HP dan tablet, analisisnya lewat mikrofon: tampilkan video (boleh dilewati), tekan "Dengarkan lewat mikrofon", lalu putar lagunya dekat perangkat ini.';
     $('ytNo').hidden=false; $('ytGo').textContent='Tampilkan video'; $('ytUrl').placeholder='Tempel tautan YouTube (opsional)';
-    document.querySelector('.ytmode').hidden=true;
+    $('ytSilentL').hidden=true;
     const adv=document.querySelector('.adv'); if(adv) adv.hidden=true;
   } else { const row=document.querySelector('.adv .advr'); if(row) row.appendChild($('micBox')); }
   if(window.ResizeObserver){ const pl=document.querySelector('.player'); new ResizeObserver(()=>{ document.documentElement.style.setProperty('--ph',(getComputedStyle(pl).position==='static'?0:Math.round(pl.getBoundingClientRect().height))+'px'); }).observe(pl); }
@@ -1445,12 +1547,24 @@ $('ytUrl').addEventListener('keydown',e=>{ if(e.key==='Enter') ytOpen(); });
 $('rec').addEventListener('click',toggleRec);
 $('liveStop').addEventListener('click',()=>{ if(REC) REC.mr.stop(); });
 $('liveCancel').addEventListener('click',()=>{ if(REC){ REC.cancel=true; REC.mr.stop(); } });
+function showStart(open){ $('start').hidden=!open; $('chgSong').hidden=open; $('songChip').hidden=open||!S.raw; if(open&&!BOOT) window.scrollTo({top:0,behavior:'smooth'}); }
+$('chgSong').addEventListener('click',()=>showStart(true));
+function syncLv(){ $('level').value=String(S.level); document.querySelectorAll('#lvSeg button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.l===S.level))); }
+document.querySelectorAll('#lvSeg button').forEach(b=>b.addEventListener('click',()=>{ $('level').value=b.dataset.l; $('level').dispatchEvent(new Event('change')); }));
+function refreshTabs(){ $('trkTab').hidden=$('trkBox').hidden; if($('trkTab').hidden&&!$('pTrk').hidden){ $('pTrk').hidden=true; } }
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  const id=b.dataset.p, open=$(id).hidden;
+  document.querySelectorAll('.panel').forEach(p=>{ p.hidden=true; });
+  document.querySelectorAll('.tabs button').forEach(t=>t.setAttribute('aria-expanded','false'));
+  if(open){ $(id).hidden=false; b.setAttribute('aria-expanded','true'); }
+}));
 function syncSnd(){
   const au=!!(S.raw&&S.raw.audio), o=$('aO').checked&&au, p=$('aR').checked||$('aL').checked;
   const m=o&&p?'b':o?'a':'p';
   document.querySelectorAll('#snd button').forEach(b=>{ b.setAttribute('aria-pressed',String(b.dataset.m===m)); b.disabled=!au&&b.dataset.m!=='p'; });
   $('sndNow').textContent=!au?'File MIDI: hanya suara piano.':(m==='a'?'Sedang memutar audio asli saja. Pilih "Piano" untuk mendengar aransemen piano hasil analisis.':m==='p'?'Sedang memutar aransemen piano saja (bukan audio asli).':'Sedang memutar audio asli dan piano bersamaan.');
   document.querySelector('.pianoOpts').style.opacity=p?1:.45;
+  $('sndWrap').hidden=!au;
 }
 function setSnd(m){
   const au=!!(S.raw&&S.raw.audio); if(!au) m='p';
@@ -1504,7 +1618,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Space' && !/INPUT|SELECT|BUTTON/.test(document.activeElement.tagName)){ e.preventDefault(); $('play').click(); }
 });
 
-loadSong(demoSong());
+BOOT=true; loadSong(demoSong()); BOOT=false;
 </script>
 </body>
 </html>
