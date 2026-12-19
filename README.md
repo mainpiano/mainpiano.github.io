@@ -20,3 +20,6 @@ Notasi angka dan chord dua tangan dari file MIDI, file audio, atau video YouTube
 4. Video diputar otomatis dan senyap di komputer Anda. Selesai, hasilnya diputar ulang.
 
 Patuhi aturan YouTube dan hak cipta lagunya. Rekaman hanya di memori halaman dan tidak diunggah.
+
+## Lirik
+Buka panel "Lirik". Cari online (LRCLIB), tempel lirik, atau buka file .lrc. Lirik bertanda waktu langsung tampil di bawah birama yang sedang dimainkan, dan baris aktifnya tampil di pemutar. Lirik tanpa waktu bisa disinkronkan dengan mengetuk tombol (atau tombol L) setiap baris mulai dinyanyikan. Jika agak meleset, geser dengan tombol -0,1 dan +0,1 detik. Lirik hanya ada di halaman dan tidak disimpan.
