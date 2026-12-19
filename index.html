@@ -274,6 +274,34 @@ footer{margin-top:10px}
 @media (pointer:coarse){ .btn,.seg button,.tabs button,select.btn{min-height:44px} }
 
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---- partitur: lebih mudah dibaca ---- */
+#score{font-size:calc(15px*var(--z,1))}
+.m{flex-basis:calc(280px*var(--z,1));padding:6px 8px 8px 30px;isolation:isolate}
+.m .bg{position:absolute;z-index:-1;left:30px;right:8px;top:0;bottom:0;pointer-events:none;
+  background:repeating-linear-gradient(to right,transparent 0,transparent calc(100%/var(--b) - 1px),color-mix(in srgb,var(--line) 70%,transparent) calc(100%/var(--b) - 1px),color-mix(in srgb,var(--line) 70%,transparent) calc(100%/var(--b)))}
+.row.bt{min-height:0;margin-bottom:2px}
+.row.bt span{font:500 .62em var(--font-n);color:var(--mute);opacity:.8;padding-left:1px}
+.row.bt span.d{color:var(--ink);font-weight:600;opacity:1}
+.row.rh::before,.row.lh::before{content:attr(data-h);position:absolute;left:-26px;width:22px;text-align:center;font:700 .6em var(--font-n);letter-spacing:.02em;padding:2px 0;border-radius:5px;color:#fff;align-self:center}
+.row.rh,.row.lh{position:relative}
+.row.rh::before{background:var(--rh)}
+.row.lh::before{background:var(--lh)}
+:root[data-theme="dark"] .row.rh::before,:root[data-theme="dark"] .row.lh::before{color:#0b1220}
+.cl{font:700 1.15em var(--font-b);justify-self:start;background:color-mix(in srgb,var(--chord) 13%,transparent);padding:0 8px;border-radius:7px;line-height:1.5}
+.ev{font-size:1.25em}
+.ev.on{background:color-mix(in srgb,var(--c) 32%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 55%,transparent);border-radius:5px}
+.m.cur{background:color-mix(in srgb,var(--rh) 9%,transparent);box-shadow:inset 3px 0 0 var(--rh)}
+.mn{left:4px;font-size:.7em}
+.leg{display:block;margin:12px 2px 0;color:var(--mute)}
+.lgk{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:.88rem;color:var(--ink)}
+.chip b{font-family:var(--font-n)}
+.sw.c{background:var(--chord)}
+.lgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 18px;margin-top:10px;font-size:.84rem}
+.lgs .ex{display:inline-flex;min-width:3.2em;justify-content:center;font:600 1.05rem var(--font-n);color:var(--ink);margin-right:6px;padding:2px 4px;background:var(--panel);border:1px solid var(--line);border-radius:6px;--c:var(--ink);line-height:1.5}
+.lgs .nt{display:inline-block}
+@media (max-width:520px){.m{padding-left:28px}.m .bg{left:28px}.row.rh::before,.row.lh::before{left:-24px;width:20px}}
 </style>
 </head>
 <body>
@@ -382,6 +410,9 @@ footer{margin-top:10px}
   <label>Do dasar (1 =)
     <select id="tonic"></select>
   </label>
+  <label>Ukuran tampilan
+    <select id="zoom"><option value="1">Normal</option><option value="1.25">Besar</option><option value="1.55">Sangat besar</option></select>
+  </label>
   <label>Tampilan chord
     <select id="cmode"><option value="name">Nama (C, Am)</option><option value="num">Angka (1, 6m)</option></select>
   </label>
@@ -424,15 +455,21 @@ footer{margin-top:10px}
 
 <section aria-label="Notasi">
 <div id="score"></div>
-<p class="leg" id="legend">
-  <span><span class="sw r"></span> Tangan kanan</span>
-  <span><span class="sw l"></span> Tangan kiri</span>
-  <span style="color:var(--chord)">■ Chord</span>
-  <span><b>5̇</b> titik atas = oktaf lebih tinggi, titik bawah = lebih rendah</span>
-  <span><b>1 –</b> tanda – = nada ditahan satu ketuk</span>
-  <span><b>1̲</b> garis bawah = nada lebih pendek dari satu ketuk</span>
-  <span><b>0</b> = diam</span>
-</p>
+<div class="leg" id="legend">
+  <div class="lgk">
+    <span class="chip"><i class="sw r"></i><b>RH</b> Tangan kanan (melodi)</span>
+    <span class="chip"><i class="sw l"></i><b>LH</b> Tangan kiri (iringan)</span>
+    <span class="chip ch"><i class="sw c"></i>Chord: tekan nada-nadanya bersamaan</span>
+  </div>
+  <div class="lgs">
+    <span><b class="ex"><span class="nt up1">5</span></b> titik di atas = oktaf lebih tinggi</span>
+    <span><b class="ex"><span class="nt dn1">5</span></b> titik di bawah = oktaf lebih rendah</span>
+    <span><b class="ex">5 &ndash;</b> garis = nada ditahan</span>
+    <span><b class="ex"><span class="nt ul1">5</span></b> garis bawah = nada pendek</span>
+    <span><b class="ex">0</b> = diam</span>
+    <span><b class="ex">1 2 3 4</b> = ketukan dalam birama</span>
+  </div>
+</div>
 </section>
 
 <footer>
@@ -1009,10 +1046,13 @@ function render(){
   let h=''; const LYH=lyPlace();
   for(let m=0;m<S.nM;m++){
     const r=S.M[m];
-    h+=`<div class="m" data-m="${m}" style="--s:${S.spm}"><span class="mn">${m+1}</span>`
+    const nb=S.raw.num||4;
+    h+=`<div class="m" data-m="${m}" style="--s:${S.spm};--b:${nb}"><span class="mn">${m+1}</span>`
+     + `<div class="bg" aria-hidden="true"></div>`
+     + `<div class="row bt" aria-hidden="true" style="grid-template-columns:repeat(${nb},minmax(0,1fr))">${Array.from({length:nb},(_,i)=>`<span${i?'':' class="d"'}>${i+1}</span>`).join('')}</div>`
      + `<div class="row ch">${r.ch.map(c=>`<div class="cl${c.gi!=null?' ed':''}"${c.gi!=null?` data-gi="${c.gi}" role="button" tabindex="0" title="Klik untuk ubah chord"`:''} style="grid-column:${c.col+1}/span ${c.span}">${chordName(c.c)}</div>`).join('')}</div>`
-     + `<div class="row rh" aria-label="Tangan kanan">${r.r.map(evHTML).join('')}</div>`
-     + `<div class="row lh" aria-label="Tangan kiri">${r.l.map(evHTML).join('')}</div>`
+     + `<div class="row rh" data-h="RH" aria-label="Tangan kanan">${r.r.map(evHTML).join('')}</div>`
+     + `<div class="row lh" data-h="LH" aria-label="Tangan kiri">${r.l.map(evHTML).join('')}</div>`
      + (LYH?`<div class="row ly" aria-label="Lirik">${LYH[m]||''}</div>`:'')+`</div>`;
   }
   $('score').innerHTML=h;
@@ -1620,6 +1660,9 @@ addEventListener('keydown',e=>{
   if(e.code==='Space' && !/INPUT|SELECT|BUTTON/.test(document.activeElement.tagName)){ e.preventDefault(); $('play').click(); }
 });
 
+
+$('zoom').addEventListener('change',()=>{ document.getElementById('score').style.setProperty('--z',$('zoom').value); try{localStorage.setItem('mp-zoom',$('zoom').value);}catch(e){} });
+try{ const z=localStorage.getItem('mp-zoom'); if(z&&[...$('zoom').options].some(o=>o.value===z)){ $('zoom').value=z; $('score').style.setProperty('--z',z); } }catch(e){}
 BOOT=true; loadSong(demoSong()); BOOT=false;
 
 
