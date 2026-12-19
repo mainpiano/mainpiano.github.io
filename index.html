@@ -54,10 +54,13 @@ button,select,input{font:inherit;color:inherit}
   <label for="file" class="btn primary">Pilih file MIDI</label>
   <input type="file" id="afile" accept="audio/*,video/mp4,video/webm,.mp3,.m4a,.wav,.ogg,.flac,.aac,.mp4,.webm">
   <label for="afile" class="btn">Pilih file audio</label>
-  <select class="btn" id="recMode" aria-label="Mode rekam"><option value="along">Play along</option><option value="silent">Senyap</option></select>
-  <button class="btn rec" id="rec" type="button">Rekam tab manual</button>
   <button class="btn" id="demo" type="button">Lagu contoh</button>
 </div>
+<details class="adv"><summary>Lanjutan: rekam tab manual (tanpa jendela analisis)</summary><div class="advr">
+  <select class="btn" id="recMode" aria-label="Mode rekam"><option value="along">Play along (suara tab tetap terdengar)</option><option value="silent">Senyap (suara tab dimatikan)</option></select>
+  <button class="btn rec" id="rec" type="button">Rekam tab manual</button>
+</div></details>
+<div id="toast" role="alert" hidden></div>
 </header>
 
 <div class="wrap" id="wrap">
@@ -80,6 +83,17 @@ button,select,input{font:inherit;color:inherit}
 .tr .stop{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer}
 .seek{flex:1 1 220px;min-width:160px;accent-color:var(--rh)}
 .time{font:500 .85rem var(--font-n);color:var(--mute);min-width:92px;text-align:right}
+.snd{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;color:inherit;font:inherit;font-size:.88rem;padding:6px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--rh);color:#fff}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+#sndNow{flex:1 0 100%;font-size:.8rem;color:var(--mute)}
+.pianoOpts{display:inline-flex;gap:10px;align-items:center}
+.adv{margin:4px 0 8px;font-size:.88rem}.adv summary{cursor:pointer;color:var(--mute)}
+.adv .advr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(92vw,560px);background:var(--bad);color:#fff;padding:10px 16px;border-radius:12px;font-size:.9rem;z-index:50;box-shadow:0 6px 24px #0005}
 .chk{display:inline-flex;gap:6px;align-items:center;font-size:.9rem;cursor:pointer}
 .chk.r input{accent-color:var(--rh)}
 .chk.l input{accent-color:var(--lh)}
@@ -97,9 +111,10 @@ button,select,input{font:inherit;color:inherit}
 .kb .w.l,.kb .b.l{fill:var(--lh)}
 .kb .w.r.l,.kb .b.r.l{fill:#7a5bd1}
 </style>
-<details class="hint"><summary>Cara memakai audio dan YouTube</summary>
-<p>Dari audio, halaman menghitung chord dan tempo, lalu membuat aransemen piano sederhana: tangan kanan menahan chord, tangan kiri memainkan bass. Ini bukan nada asli lagunya. Klik sebuah chord untuk memperbaikinya. Jika tempo terbaca setengah atau dua kali lipat, pakai tombol koreksi tempo.</p>
-<p>Untuk YouTube, buka videonya di tab lain. Pilih mode: "Play along" (suara tab tetap terdengar) atau "Senyap" (suara tab dimatikan, chord tetap dihitung). Tekan "Rekam tab YouTube", pilih tab itu, centang "Bagikan audio tab", dan putar videonya. Chord muncul langsung saat video berjalan. Setelah selesai, hasilnya dianalisis penuh lalu diputar ulang dari awal. Mode senyap hanya bekerja jika Anda memilih tab, bukan seluruh layar atau jendela. Perekaman tab hanya jalan di Chrome atau Edge desktop, dan tidak jalan di pratinjau di dalam claude.ai. Buka file HTML-nya langsung di Chrome atau pasang di situs Anda. Rekam hanya untuk latihan pribadi.</p>
+<details class="hint" open><summary>Cara memakai</summary>
+<p><b>Dari YouTube:</b> tempel tautan, tekan "Analisis video". Jendela kecil terbuka berisi videonya. Tekan tombol bagikan, pilih tab jendela itu (pilihan Tab) dan centang bagikan audio tab. Video diputar otomatis. <b>Senyap</b> berarti suara video dimatikan di speaker Anda selama dianalisis, tetapi tetap direkam. <b>LIVE</b> berarti chord muncul langsung saat video berjalan. Setelah video habis, hasilnya dianalisis penuh lalu diputar ulang dari awal.</p>
+<p><b>Suara:</b> "Audio asli" memutar rekaman video. "Piano" memutar aransemen piano hasil analisis. "Keduanya" memutar bersamaan. Tangan kanan memainkan chord dan melodi sederhana, tangan kiri memainkan bass. Ini bukan nada asli lagunya. Klik sebuah chord untuk memperbaikinya.</p>
+<p><b>File MIDI atau audio:</b> memuat file baru menggantikan lagu yang sedang terbuka. Dari file MIDI, suara selalu piano karena tidak ada audio asli. Perekaman hanya jalan di Chrome atau Edge di komputer, dan hanya untuk latihan pribadi.</p>
 </details>
 <div class="pop" id="pop" role="dialog" aria-label="Ubah chord" hidden>
   <select id="pRoot" aria-label="Nada dasar chord"></select>
@@ -121,9 +136,12 @@ button,select,input{font:inherit;color:inherit}
         <option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option>
       </select>
     </label>
-    <label class="chk r"><input type="checkbox" id="aR" checked><span class="sw r"></span>Tangan kanan</label>
-    <label class="chk l"><input type="checkbox" id="aL" checked><span class="sw l"></span>Tangan kiri</label>
-    <label class="chk"><input type="checkbox" id="aO" disabled>Audio asli</label>
+    <div class="snd"><span class="chk" style="cursor:default">Suara:</span>
+      <div class="seg" id="snd" role="group" aria-label="Suara yang diputar"><button type="button" data-m="a" aria-pressed="false">Audio asli</button><button type="button" data-m="p" aria-pressed="true">Piano</button><button type="button" data-m="b" aria-pressed="false">Keduanya</button></div>
+      <span class="pianoOpts"><label class="chk r"><input type="checkbox" id="aR" checked><span class="sw r"></span>Tangan kanan</label>
+      <label class="chk l"><input type="checkbox" id="aL" checked><span class="sw l"></span>Tangan kiri</label></span>
+      <input type="checkbox" id="aO" disabled hidden>
+      <span id="sndNow" aria-live="polite"></span></div>
   </div>
   <div class="ctbar"><label class="chk"><input type="checkbox" id="showCt" checked>Chord di keyboard</label><span id="ctName" aria-live="off"></span></div>
   <div id="lyNow" aria-live="off" hidden></div>
@@ -1030,7 +1048,7 @@ function loadSong(raw){
   $('aO').disabled=!au; $('aO').checked=au;
   $('aR').checked=!au; $('aL').checked=!au;
   $('tempoBox').hidden=!au;
-  rebuild();
+  rebuild(); syncSnd();
 }
 async function loadAudioBuffer(ab,name){
   const st=$('status'); st.classList.remove('err'); st.textContent='Membaca audio…';
@@ -1252,7 +1270,9 @@ function openPop(gi,el){
   p.style.left=Math.max(8,Math.min(r.left,innerWidth-256))+'px'; p.style.top=Math.min(r.bottom+6,innerHeight-110)+'px';
   $('pRoot').focus();
 }
-function fail(msg){ const st=$('status'); st.classList.add('err'); st.textContent=msg; }
+let toastT=0;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>{ t.hidden=true; },9000); }
+function fail(msg){ const st=$('status'); st.classList.add('err'); st.textContent=msg; toast(msg); }
 async function loadFile(f){
   if(!f) return;
   try{
@@ -1277,7 +1297,7 @@ function ytId(u){
   } else return null;
   return /^[\w-]{11}$/.test(m||'')?m:null;
 }
-function ytMsg(t,err){ const el=$('ytMsg'); el.textContent=t; el.style.color=err?'var(--bad,#c0392b)':''; }
+function ytMsg(t,err){ const el=$('ytMsg'); el.textContent=t; el.style.color=err?'var(--bad,#c0392b)':''; if(err) toast(t); }
 function ytClose(){ if(YT.w&&!YT.w.closed){ try{ YT.w.postMessage({ayri:'utama',cmd:'tutup'},YT.o); }catch(e){} try{ YT.w.close(); }catch(e){} } YT.w=null; YT.ready=false; $('ytShare').hidden=true; YT.busy=false; $('ytGo').disabled=false; }
 function ytOpen(){
   const id=ytId($('ytUrl').value); if(!id){ ytMsg('Tautan YouTube tidak dikenali. Contoh: https://www.youtube.com/watch?v=...',1); return; }
@@ -1317,7 +1337,21 @@ $('ytUrl').addEventListener('keydown',e=>{ if(e.key==='Enter') ytOpen(); });
 $('rec').addEventListener('click',toggleRec);
 $('liveStop').addEventListener('click',()=>{ if(REC) REC.mr.stop(); });
 $('liveCancel').addEventListener('click',()=>{ if(REC){ REC.cancel=true; REC.mr.stop(); } });
-$('aO').addEventListener('change',()=>{ if(S.playing) startPlay(curPos()); });
+function syncSnd(){
+  const au=!!(S.raw&&S.raw.audio), o=$('aO').checked&&au, p=$('aR').checked||$('aL').checked;
+  const m=o&&p?'b':o?'a':'p';
+  document.querySelectorAll('#snd button').forEach(b=>{ b.setAttribute('aria-pressed',String(b.dataset.m===m)); b.disabled=!au&&b.dataset.m!=='p'; });
+  $('sndNow').textContent=!au?'File MIDI: hanya suara piano.':(m==='a'?'Sedang memutar audio asli saja. Pilih "Piano" untuk mendengar aransemen piano hasil analisis.':m==='p'?'Sedang memutar aransemen piano saja (bukan audio asli).':'Sedang memutar audio asli dan piano bersamaan.');
+  document.querySelector('.pianoOpts').style.opacity=p?1:.45;
+}
+function setSnd(m){
+  const au=!!(S.raw&&S.raw.audio); if(!au) m='p';
+  $('aO').checked=m!=='p'; $('aR').checked=$('aL').checked=m!=='a';
+  syncSnd(); if(S.playing) startPlay(curPos(),true);
+}
+document.querySelectorAll('#snd button').forEach(b=>b.addEventListener('click',()=>setSnd(b.dataset.m)));
+$('aR').addEventListener('change',syncSnd); $('aL').addEventListener('change',syncSnd);
+$('aO').addEventListener('change',()=>{ syncSnd(); if(S.playing) startPlay(curPos(),true); });
 $('tpH').addEventListener('click',()=>retempo(2));
 $('tpD').addEventListener('click',()=>retempo(0.5));
 $('pNo').addEventListener('click',()=>{ $('pop').hidden=true; });
