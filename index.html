@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Main Piano</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f56c8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Main Piano">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="claude:search" content="Alat web untuk belajar piano dari file MIDI atau audio. Menampilkan notasi angka (1 2 3...) untuk tangan kanan dan kiri, chord di atasnya, dan keyboard virtual yang menyala saat lagu diputar. Dari audio atau rekaman tab YouTube, ia menghitung chord dan tempo lalu membuat aransemen piano sederhana yang bisa dikoreksi. Ada tiga tingkat kesulitan (mahir, menengah, pemula), ulang birama, metronom dengan hitungan masuk, chord yang ditandai di keyboard, pembagian tangan per track MIDI, transpose, kecepatan, dan putar per tangan.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -440,6 +448,7 @@ footer{margin-top:10px}
   <li><b>Senyap:</b> semuanya tanpa suara, tunggu sampai selesai, lalu hasilnya diputar ulang.</li>
   <li><b>HP dan tablet:</b> tekan Tampilkan video, lalu Dengarkan lewat mikrofon dan putar lagunya dekat perangkat.</li>
   <li><b>Suara:</b> Audio asli memutar rekaman. Piano memutar aransemen hasil analisis. Klik sebuah chord untuk memperbaikinya.</li>
+  <li><b>Pasang seperti aplikasi:</b> di iPad atau iPhone buka lewat Safari, tekan Bagikan lalu Tambahkan ke Layar Utama. Di Chrome Android atau komputer pilih Instal aplikasi di menu. Setelah itu bisa dibuka tanpa internet (fitur YouTube dan lirik tetap perlu internet).</li>
   <li>Rekaman hanya untuk latihan pribadi dan tidak diunggah.</li>
 </ul></details>
 <details class="help"><summary>Tentang hasil</summary>
@@ -1619,6 +1628,11 @@ addEventListener('keydown',e=>{
 });
 
 BOOT=true; loadSong(demoSong()); BOOT=false;
+
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+
 </script>
 </body>
 </html>
