@@ -44,6 +44,7 @@ button,select,input{font:inherit;color:inherit}
   <p>Muat file MIDI atau audio. Notasi angka tangan kanan dan kiri, chord, dan keyboard berjalan bersama lagunya.</p>
 </div>
 <div class="yt" id="ytBox">
+  <p id="ytNo" hidden>Analisis YouTube hanya bisa di komputer dengan Chrome atau Edge, karena HP dan tablet tidak bisa membagikan suara tab. Di perangkat ini, pakai file MIDI atau file audio di bawah.</p>
   <input id="ytUrl" type="url" inputmode="url" autocomplete="off" placeholder="Tempel tautan YouTube" aria-label="Tautan video YouTube">
   <button class="btn primary" id="ytGo" type="button">Analisis video</button>
   <div class="ytmode" role="radiogroup" aria-label="Cara analisis">
@@ -101,7 +102,25 @@ button,select,input{font:inherit;color:inherit}
 #ytMainBox{flex:1 0 100%;max-width:440px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
 #ytMainBox iframe{width:100%;height:100%;border:0;display:block}
 .ytmode{flex:1 0 100%;display:flex;flex-direction:column;gap:4px;font-size:.88rem}
-.ytmode label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.ytmode label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;line-height:1.35}
+.ytmode input{flex:0 0 auto;width:auto;margin:3px 0 0;padding:0}
+@media (max-width:640px){
+  .kb{max-height:58px}.kbwrap{margin-top:6px}
+  .player{padding:6px 0 8px}
+  #sndNow{display:none}
+  .tr{gap:6px 10px}
+  .ctbar{margin-top:6px}
+  .yt input[type=url]{flex:1 0 100%}
+  .ytmode{font-size:.84rem}
+  #ytMainBox{max-width:100%}
+  .live{padding:6px 8px}
+}
+@media (max-height:700px) and (orientation:landscape){ .player{position:static} }
+@media (max-height:900px) and (min-width:641px){ .kb{max-height:84px} }
+@media (pointer:coarse){ .btn,.seg button,select.btn,.play,.stop{min-height:44px} .chk{min-height:36px} }
+#plOpt{padding:6px 12px;font-size:.88rem}
+.player.mini .snd,.player.mini .ctbar,.player.mini #spdL{display:none}
+#ytNo{flex:1 0 100%;margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--lh) 12%,transparent);font-size:.88rem}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(92vw,560px);background:var(--bad);color:#fff;padding:10px 16px;border-radius:12px;font-size:.9rem;z-index:50;box-shadow:0 6px 24px #0005}
 .chk{display:inline-flex;gap:6px;align-items:center;font-size:.9rem;cursor:pointer}
 .chk.r input{accent-color:var(--rh)}
@@ -140,7 +159,8 @@ button,select,input{font:inherit;color:inherit}
     <button class="stop" id="stop" type="button" aria-label="Berhenti">■</button>
     <input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="Posisi lagu">
     <span class="time" id="time">0:00 / 0:00</span>
-    <label class="chk">Kecepatan
+    <button class="btn" id="plOpt" type="button" aria-expanded="true" aria-controls="spdL">Opsi ▴</button>
+    <label class="chk" id="spdL">Kecepatan
       <select id="speed" class="btn" style="padding:4px 8px">
         <option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option>
       </select>
@@ -168,7 +188,7 @@ button,select,input{font:inherit;color:inherit}
 .stepper button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;line-height:1}
 .stepper output{min-width:2.4em;text-align:center;font:600 .9rem var(--font-n);color:var(--ink)}
 .yt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
-.yt input{flex:1 1 260px;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid var(--line,#8884);background:transparent;color:inherit;font:inherit}
+.yt input[type=url]{flex:1 1 260px;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid var(--line,#8884);background:transparent;color:inherit;font:inherit}
 .ytmsg{flex:1 0 100%;font-size:.85rem;color:var(--mute)}
 .live{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--lh) 14%,transparent)}
 .live .dot{color:var(--lh);font-weight:600;font-size:.85rem}
@@ -261,7 +281,7 @@ select.btn{padding:8px 10px}
 <section aria-label="Notasi">
 <style>
 #score{display:flex;flex-wrap:wrap;row-gap:14px;padding:14px 0 6px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
-.m{flex:1 1 280px;min-width:0;padding:4px 8px 6px;border-left:1.5px solid var(--ink);position:relative;cursor:pointer;scroll-margin-top:330px;scroll-margin-bottom:30px;border-radius:2px}
+.m{flex:1 1 280px;min-width:0;padding:4px 8px 6px;border-left:1.5px solid var(--ink);position:relative;cursor:pointer;scroll-margin-top:calc(var(--ph,300px) + 16px);scroll-margin-bottom:30px;border-radius:2px}
 .m.cur{background:color-mix(in srgb,var(--rh) 7%,transparent)}
 .mn{position:absolute;left:5px;top:-11px;font:500 .62rem var(--font-n);color:var(--mute);background:var(--panel);padding:0 3px}
 .row{display:grid;grid-template-columns:repeat(var(--s),minmax(0,1fr));align-items:center;min-height:1.6em}
@@ -1376,6 +1396,24 @@ async function ytShare(){
   ytMsg('Merekam. Anda boleh pindah ke tab lain. Chord muncul langsung di bawah.');
   setTimeout(()=>{ try{ YTS.w.postMessage({ayri:'utama',cmd:'putar'},YTS.o); }catch(e){} },400);
 }
+(function(){
+  const pl=document.querySelector('.player'), mq=matchMedia('(max-width:640px), (pointer:coarse) and (max-height:900px) and (orientation:landscape)');
+  const setMini=m=>{ pl.classList.toggle('mini',m); $('plOpt').textContent=m?'Opsi ▾':'Opsi ▴'; $('plOpt').setAttribute('aria-expanded',String(!m)); };
+  setMini(mq.matches); $('plOpt').addEventListener('click',()=>setMini(!pl.classList.contains('mini')));
+  if(mq.addEventListener) mq.addEventListener('change',e=>setMini(e.matches));
+})();
+(function(){
+  const ua=navigator.userAgent||'', touchMac=/Macintosh/.test(ua)&&(navigator.maxTouchPoints>1||matchMedia('(pointer:coarse)').matches);
+  const ok=!(/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||touchMac)&&navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia;
+  if(!ok){
+    $('ytNo').hidden=false;
+    ['ytUrl','ytGo'].forEach(i=>{ $(i).disabled=true; });
+    document.querySelectorAll('input[name=ytMode]').forEach(r=>{ r.disabled=true; });
+    document.querySelector('.ytmode').hidden=true; $('ytUrl').hidden=true; $('ytGo').hidden=true;
+    const adv=document.querySelector('.adv'); if(adv) adv.hidden=true;
+  }
+  if(window.ResizeObserver){ const pl=document.querySelector('.player'); new ResizeObserver(()=>{ document.documentElement.style.setProperty('--ph',(getComputedStyle(pl).position==='static'?0:Math.round(pl.getBoundingClientRect().height))+'px'); }).observe(pl); }
+})();
 $('ytGo').addEventListener('click',ytOpen);
 $('ytShare').addEventListener('click',ytShare);
 $('ytUrl').addEventListener('keydown',e=>{ if(e.key==='Enter') ytOpen(); });
