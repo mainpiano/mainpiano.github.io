@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Piano angka dua tangan</title>
+<title>Main Piano</title>
 <meta name="claude:search" content="Alat web untuk belajar piano dari file MIDI atau audio. Menampilkan notasi angka (1 2 3...) untuk tangan kanan dan kiri, chord di atasnya, dan keyboard virtual yang menyala saat lagu diputar. Dari audio atau rekaman tab YouTube, ia menghitung chord dan tempo lalu membuat aransemen piano sederhana yang bisa dikoreksi. Ada tiga tingkat kesulitan (mahir, menengah, pemula), ulang birama, metronom dengan hitungan masuk, chord yang ditandai di keyboard, pembagian tangan per track MIDI, transpose, kecepatan, dan putar per tangan.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,13 +40,13 @@ button,select,input{font:inherit;color:inherit}
 .btn.rec.on{background:var(--lh);color:#fff}
 </style>
 <div>
-  <h1>Piano angka dua tangan</h1>
+  <h1>Main Piano</h1>
   <p>Muat file MIDI atau audio. Notasi angka tangan kanan dan kiri, chord, dan keyboard berjalan bersama lagunya.</p>
 </div>
 <div class="yt" id="ytBox">
   <input id="ytUrl" type="url" inputmode="url" autocomplete="off" placeholder="Tempel tautan YouTube" aria-label="Tautan video YouTube">
   <button class="btn primary" id="ytGo" type="button">Analisis video</button>
-  <button class="btn" id="ytShare" type="button" hidden>Bagikan tab "Piano Angka Analisis" dan mulai</button>
+  <button class="btn" id="ytShare" type="button" hidden>Bagikan tab "Main Piano Analisis" dan mulai</button>
   <span id="ytMsg" class="ytmsg" role="status"></span>
 </div>
 <div class="load">
@@ -1146,7 +1146,7 @@ function ytOpen(){
 }
 window.addEventListener('message',e=>{
   const d=e.data; if(!YT.w||e.source!==YT.w||!d||d.ayri!=='analis') return;
-  if(d.ev==='siap'){ YT.ready=true; YT.dur=d.dur||0; YT.judul=d.judul||''; $('ytShare').hidden=false; $('ytGo').disabled=false; ytMsg('Siap: '+(YT.judul||'video')+(YT.dur?' ('+fmt(YT.dur)+')':'')+'. Tekan tombol bagikan, lalu pilih tab "Piano Angka Analisis" (pilihan Tab) dan centang bagikan audio tab.'); }
+  if(d.ev==='siap'){ YT.ready=true; YT.dur=d.dur||0; YT.judul=d.judul||''; $('ytShare').hidden=false; $('ytGo').disabled=false; ytMsg('Siap: '+(YT.judul||'video')+(YT.dur?' ('+fmt(YT.dur)+')':'')+'. Tekan tombol bagikan, lalu pilih tab "Main Piano Analisis" (pilihan Tab) dan centang bagikan audio tab.'); }
   else if(d.ev==='galat'){ ytMsg(d.teks||'Gagal.',1); $('ytGo').disabled=false; }
   else if(d.ev==='selesai'){ if(REC&&REC.yt) REC.mr.stop(); }
   else if(d.ev==='tertutup'){ if(REC&&REC.yt) REC.mr.stop(); else { YT.ready=false; $('ytShare').hidden=true; $('ytGo').disabled=false; } }
@@ -1156,7 +1156,7 @@ async function ytShare(){
   let stream;
   try{
     stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{suppressLocalAudioPlayback:true,echoCancellation:false,noiseSuppression:false,autoGainControl:false},selfBrowserSurface:'exclude',preferCurrentTab:false});
-  }catch(e){ ytMsg(e&&e.name==='NotAllowedError'?'Pembagian dibatalkan. Tekan lagi, lalu pilih tab "Piano Angka Analisis".':'Browser tidak bisa membagikan tab: '+(e&&e.message||e),1); return; }
+  }catch(e){ ytMsg(e&&e.name==='NotAllowedError'?'Pembagian dibatalkan. Tekan lagi, lalu pilih tab "Main Piano Analisis".':'Browser tidak bisa membagikan tab: '+(e&&e.message||e),1); return; }
   const vt=stream.getVideoTracks()[0], jenis=vt&&vt.getSettings?vt.getSettings().displaySurface:'browser';
   if(jenis&&jenis!=='browser'){ stream.getTracks().forEach(t=>t.stop()); ytMsg('Yang dibagikan harus Tab, bukan Jendela atau Layar. Coba lagi.',1); return; }
   const tr=stream.getAudioTracks();
